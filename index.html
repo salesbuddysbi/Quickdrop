@@ -17,7 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script>
     tailwind.config = {
@@ -95,7 +95,7 @@
           </div>
           <div class="min-w-0">
             <h1 class="font-semibold text-base leading-tight truncate">QuickDrop</h1>
-            <p class="text-[11px] text-emerald-100/90 dark:text-slate-300 truncate">Laptop ↔ Phone P2P</p>
+            <p class="text-[11px] text-emerald-100/90 dark:text-slate-300 truncate">Smart Hybrid • P2P + Cloud</p>
           </div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
@@ -122,7 +122,7 @@
           </div>
           <div class="flex items-center gap-2 min-w-0">
             <input id="deviceNameInput" type="text" maxlength="24" class="min-w-0 flex-1 w-full text-sm font-medium bg-white dark:bg-wa-inputDark border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-wa-green/40" aria-label="Device Name" />
-            <button id="reconnectPeerBtn" type="button" title="Refresh Connection" class="p-2 rounded-lg bg-white dark:bg-wa-inputDark border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors shrink-0">
+            <button id="reconnectPeerBtn" type="button" title="Refresh Sync" class="p-2 rounded-lg bg-white dark:bg-wa-inputDark border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors shrink-0">
               <i data-lucide="refresh-cw" class="w-4 h-4"></i>
             </button>
           </div>
@@ -133,7 +133,7 @@
           <div class="flex items-center justify-between gap-2 text-left">
             <div class="min-w-0">
               <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Scan to Connect</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Open camera on phone or share code</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Direct on same Wi-Fi/hotspot, Cloud elsewhere</p>
             </div>
             <button id="newCodeBtn" type="button" title="Generate New Code" class="text-xs font-medium text-wa-teal dark:text-wa-green hover:underline shrink-0">New code</button>
           </div>
@@ -183,14 +183,14 @@
             </div>
             <button id="leaveRoomBtn" type="button" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline shrink-0">Leave</button>
           </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">Bookmark the same room &amp; PIN on both devices to pair automatically whenever both are open.</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">Bookmark the same room &amp; PIN on both devices to sync automatically across any network.</p>
           <div class="grid grid-cols-3 gap-2">
             <input id="roomNameInput" type="text" maxlength="20" placeholder="Room name" autocomplete="off" class="col-span-2 min-w-0 w-full text-xs bg-slate-50 dark:bg-wa-inputDark border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-wa-green/50" />
             <input id="roomPinInput" type="password" maxlength="6" placeholder="PIN (opt)" autocomplete="off" class="col-span-1 min-w-0 w-full text-xs font-mono bg-slate-50 dark:bg-wa-inputDark border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-wa-green/50" />
           </div>
           <div class="flex items-center gap-2 min-w-0">
             <button id="joinRoomBtn" type="submit" class="min-w-0 flex-1 py-2 px-3 rounded-lg bg-wa-teal hover:bg-wa-tealDark text-white text-xs font-semibold transition-colors truncate">
-              Join / Host Room
+              Open Room
             </button>
             <button id="copyRoomLinkBtn" type="button" title="Copy Bookmarkable Room URL" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium inline-flex items-center gap-1 transition-colors shrink-0">
               <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
@@ -199,19 +199,19 @@
           </div>
           <div id="activeRoomBadge" class="hidden text-[11px] font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
             <span id="activeRoomText" class="truncate">Room active</span>
-            <span id="activeRoomRole" class="uppercase text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-200/70 dark:bg-emerald-800/70 shrink-0">Host</span>
+            <span id="activeRoomRole" class="uppercase text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-200/70 dark:bg-emerald-800/70 shrink-0">Synced</span>
           </div>
         </form>
 
         <!-- Connected Devices List -->
         <div class="space-y-2 pb-2">
           <div class="flex items-center justify-between px-1">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Connected Devices</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Online in Room</span>
             <span id="connectedCount" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0</span>
           </div>
           <div id="peersList" class="space-y-2">
             <div class="text-xs text-slate-500 dark:text-slate-400 text-center py-4 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
-              No devices paired yet. Scan the QR code or enter a pairing code above.
+              Open the same code or room on your phone to sync live.
             </div>
           </div>
         </div>
@@ -231,8 +231,13 @@
             <i data-lucide="laptop-minimal" class="w-5 h-5"></i>
           </div>
           <div class="min-w-0">
-            <h2 id="chatTitle" class="font-semibold text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate">Waiting for device...</h2>
-            <p id="chatSubtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">Pair your phone or laptop to send messages &amp; files</p>
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 id="chatTitle" class="font-semibold text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate">Room Ready</h2>
+              <span id="transportModePill" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300 shrink-0">
+                Cloud
+              </span>
+            </div>
+            <p id="chatSubtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">Auto-switches between Direct Wi-Fi P2P &amp; Cloud</p>
           </div>
         </div>
 
@@ -265,15 +270,15 @@
         <!-- Empty / Welcome Pill -->
         <div id="welcomeNotice" class="max-w-md mx-auto my-6 text-center space-y-3">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 dark:bg-wa-headerDark/90 text-xs font-medium text-slate-600 dark:text-slate-300 shadow-sm">
-            <i data-lucide="lock" class="w-3.5 h-3.5 text-wa-teal dark:text-wa-green"></i>
-            Direct Peer-to-Peer Transfer — No Cloud Storage
+            <i data-lucide="zap" class="w-3.5 h-3.5 text-wa-teal dark:text-wa-green"></i>
+            Smart Hybrid • Direct P2P on Same Wi-Fi, Cloud Elsewhere
           </div>
           <div class="bg-white/95 dark:bg-wa-headerDark/95 rounded-2xl p-4 shadow-sm border border-slate-200/60 dark:border-slate-700/60 text-left space-y-2">
             <p class="text-xs font-semibold text-slate-800 dark:text-slate-100">Quick Start:</p>
             <ol class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-decimal list-inside">
-              <li>Open this page on your laptop and your phone.</li>
-              <li>Scan the <strong>QR code</strong>, type the <strong>6-character code</strong>, or join an <strong>Auto-Connect Room</strong>.</li>
-              <li>Send text, voice notes, camera snaps, pasted screenshots (<kbd class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-700 font-mono text-[10px]">Ctrl+V</kbd>), or drop files.</li>
+              <li>Scan the <strong>QR code</strong>, enter the <strong>6-character code</strong>, or open an <strong>Auto-Connect Room</strong>.</li>
+              <li>On the same Wi-Fi or hotspot, transfers automatically use <strong>Direct P2P (0 cloud space)</strong>.</li>
+              <li>On different networks or when the other screen is off, it automatically switches to <strong>Cloud Sync</strong>.</li>
             </ol>
           </div>
         </div>
@@ -350,7 +355,7 @@
     <div class="w-full max-w-4xl flex items-center justify-between text-white mb-3 gap-2">
       <span id="lightboxTitle" class="text-sm font-medium truncate">Image Preview</span>
       <div class="flex items-center gap-2 shrink-0">
-        <a id="lightboxDownload" href="#" download class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-wa-green hover:bg-wa-teal text-xs font-semibold text-white">
+        <a id="lightboxDownload" href="#" target="_blank" rel="noopener noreferrer" download class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-wa-green hover:bg-wa-teal text-xs font-semibold text-white">
           <i data-lucide="download" class="w-4 h-4"></i>
           Download
         </a>
@@ -366,7 +371,7 @@
   <div id="clearModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
     <div class="bg-white dark:bg-wa-headerDark rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4">
       <h3 class="text-base font-semibold text-slate-900 dark:text-white">Clear conversation?</h3>
-      <p class="text-sm text-slate-600 dark:text-slate-300">This removes all messages and received file previews from this screen. Connected devices stay paired.</p>
+      <p class="text-sm text-slate-600 dark:text-slate-300">This deletes all messages in this room on both your laptop and phone.</p>
       <div class="flex justify-end gap-2">
         <button id="cancelClearBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">Cancel</button>
         <button id="confirmClearBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white">Clear</button>
@@ -381,20 +386,38 @@
     (function () {
       'use strict';
 
-      const PEER_PREFIX = 'qdrop-v1-';
-      const ROOM_PREFIX = 'qdrop-rm-';
-      const CHUNK_SIZE = 64 * 1024; // 64 KB chunks for stable WebRTC transfers
+      const CONFIG = {
+        SUPABASE_URL: 'https://kmaqgwxrydepwjwxjiqy.supabase.co',
+        SUPABASE_ANON_KEY: 'sb_publishable_YBbvMhZAbDHiR_4zhbgVqg_6TL8-BCz',
+        CLOUDINARY_CLOUD_NAME: 'jbw6dfb7',
+        CLOUDINARY_UPLOAD_PRESET: 'quickdrop_unsigned',
+        AUTO_CLEANUP_HOURS: 24
+      };
+
+      const TABLE_NAME = 'quickdrop_messages';
+      const CHUNK_SIZE = 64 * 1024; // 64 KB chunks for Direct P2P transfers
+      const ICE_SERVERS = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ];
 
       const state = {
+        client: null,
+        channel: null,
+        senderId: '',
         myCode: '',
+        activeRoomId: '',
+        activeRoomLabel: '',
+        activeRoom: null,
         deviceName: '',
-        peer: null,
-        connections: new Map(), // peerId -> { conn, name, code }
-        incomingFiles: new Map(), // fileId -> { meta, chunks, receivedBytes, bubbleEl }
+        onlineDevices: new Map(), // senderId -> { name, joinedAt }
+        rtcPeers: new Map(),      // remoteId -> { pc, dc, pendingChunkMeta, incomingFiles: Map }
+        renderedIds: new Set(),
+        realtimeSubscribed: false,
+        pollInterval: null,
         soundEnabled: true,
         autoDownload: false,
         darkMode: false,
-        activeRoom: null, // { name, pin, role: 'host'|'guest', hostPeerId }
         typingTimeout: null,
         remoteTypingTimeout: null,
         audioCtx: null,
@@ -436,6 +459,7 @@
         peersList: document.getElementById('peersList'),
         chatTitle: document.getElementById('chatTitle'),
         chatSubtitle: document.getElementById('chatSubtitle'),
+        transportModePill: document.getElementById('transportModePill'),
         autoDownloadToggleBtn: document.getElementById('autoDownloadToggleBtn'),
         autoDownloadDot: document.getElementById('autoDownloadDot'),
         soundToggleBtn: document.getElementById('soundToggleBtn'),
@@ -470,13 +494,13 @@
         toast: document.getElementById('toast')
       };
 
-      // Inject dynamic PWA Manifest so Android/Chrome recognizes Add to Home Screen cleanly
+      // Inject dynamic PWA Manifest
       function injectPwaManifest() {
         try {
           const manifest = {
             name: 'QuickDrop Messenger',
             short_name: 'QuickDrop',
-            description: 'Instant Laptop to Phone P2P Messaging & File Sharing',
+            description: 'Smart Hybrid Laptop to Phone Messenger & File Sharing',
             start_url: window.location.href,
             display: 'standalone',
             background_color: '#ffffff',
@@ -494,10 +518,9 @@
           link.rel = 'manifest';
           link.href = URL.createObjectURL(blob);
           document.head.appendChild(link);
-        } catch (e) { /* ignore in restricted contexts */ }
+        } catch (e) {}
       }
 
-      // Safe localStorage helpers
       function storageGet(key, fallback) {
         try {
           const val = window.localStorage.getItem(key);
@@ -509,10 +532,9 @@
       function storageSet(key, val) {
         try {
           window.localStorage.setItem(key, val);
-        } catch (e) { /* ignore sandbox storage restrictions */ }
+        } catch (e) {}
       }
 
-      // Utility helpers
       function generateCode(len = 6) {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         let out = '';
@@ -531,10 +553,10 @@
         return (h >>> 0).toString(36).toUpperCase();
       }
 
-      function computeRoomHostId(roomName, pin) {
+      function computeRoomId(roomName, pin) {
         const cleanRoom = roomName.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
         const cleanPin = (pin || '').trim();
-        return ROOM_PREFIX + cleanRoom.slice(0, 12) + '-' + simpleHash(cleanRoom + '::' + cleanPin);
+        return 'ROOM-' + cleanRoom.slice(0, 12) + '-' + simpleHash(cleanRoom + '::' + cleanPin);
       }
 
       function detectDefaultDeviceName() {
@@ -548,8 +570,9 @@
         return 'My Device';
       }
 
-      function formatTime(date) {
-        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      function formatTime(dateInput) {
+        const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       }
 
       function formatBytes(bytes) {
@@ -581,6 +604,47 @@
         );
       }
 
+      function getDownloadUrl(url) {
+        if (!url) return '#';
+        if (
+          url.includes('res.cloudinary.com') &&
+          (url.includes('/image/upload/') || url.includes('/video/upload/')) &&
+          !url.includes('/fl_attachment/')
+        ) {
+          return url.replace('/upload/', '/upload/fl_attachment/');
+        }
+        return url;
+      }
+
+      async function downloadFileWithOriginalName(url, filename) {
+        try {
+          if (url.startsWith('blob:')) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename || 'download';
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            return;
+          }
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const blob = await resp.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = filename || 'download';
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        } catch (e) {
+          window.open(getDownloadUrl(url), '_blank', 'noopener,noreferrer');
+        }
+      }
+
       let toastTimer = null;
       function showToast(msg) {
         el.toast.textContent = msg;
@@ -588,7 +652,7 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           el.toast.classList.add('hidden');
-        }, 2500);
+        }, 2600);
       }
 
       function copyToClipboard(text, label) {
@@ -617,7 +681,6 @@
         document.body.removeChild(ta);
       }
 
-      // Subtle Web Audio chime
       function playChime(type) {
         if (!state.soundEnabled) return;
         try {
@@ -643,10 +706,9 @@
           gain.connect(state.audioCtx.destination);
           osc.start(now);
           osc.stop(now + 0.15);
-        } catch (e) { /* ignore audio errors */ }
+        } catch (e) {}
       }
 
-      // Shareable URL & QR Code
       function getJoinUrl() {
         const isWebUrl = /^https?:\/\//i.test(window.location.href);
         if (isWebUrl) {
@@ -683,15 +745,16 @@
         }
       }
 
-      // Status Badge
-      function setPeerStatus(status, text) {
+      function setStatus(status, text) {
         const styles = {
-          ready: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+          direct: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
+          ready: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300',
           connecting: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
           error: 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
         };
         const dots = {
-          ready: 'bg-emerald-500',
+          direct: 'bg-emerald-500',
+          ready: 'bg-sky-500',
           connecting: 'bg-amber-500',
           error: 'bg-rose-500'
         };
@@ -709,46 +772,315 @@
         }
       }
 
+      // =========================================================================
+      // SMART HYBRID WEBRTC DIRECT P2P ENGINE (Signaled over Supabase Broadcast)
+      // =========================================================================
+      function getOpenP2PChannels() {
+        const open = [];
+        state.rtcPeers.forEach((entry, remoteId) => {
+          if (entry.dc && entry.dc.readyState === 'open') {
+            open.push({ remoteId, dc: entry.dc });
+          }
+        });
+        return open;
+      }
+
+      function canUseDirectP2P() {
+        const openChannels = getOpenP2PChannels();
+        if (openChannels.length === 0) return false;
+        // Use Direct P2P when all currently online other devices have an open direct channel
+        const otherOnlineIds = Array.from(state.onlineDevices.keys()).filter(id => id !== state.senderId);
+        if (otherOnlineIds.length === 0) return false;
+        return otherOnlineIds.every(id => {
+          const entry = state.rtcPeers.get(id);
+          return entry && entry.dc && entry.dc.readyState === 'open';
+        });
+      }
+
+      function closeAllRtcPeers() {
+        state.rtcPeers.forEach((entry) => {
+          try { if (entry.dc) entry.dc.close(); } catch (e) {}
+          try { if (entry.pc) entry.pc.close(); } catch (e) {}
+        });
+        state.rtcPeers.clear();
+      }
+
+      function closeRtcPeer(remoteId) {
+        const entry = state.rtcPeers.get(remoteId);
+        if (!entry) return;
+        try { if (entry.dc) entry.dc.close(); } catch (e) {}
+        try { if (entry.pc) entry.pc.close(); } catch (e) {}
+        state.rtcPeers.delete(remoteId);
+        updatePresenceUI();
+      }
+
+      function sendRtcSignal(toId, payload) {
+        if (!state.channel) return;
+        state.channel.send({
+          type: 'broadcast',
+          event: 'rtc-signal',
+          payload: { to: toId, from: state.senderId, ...payload }
+        });
+      }
+
+      function ensureRtcPeer(remoteId, isInitiator) {
+        if (typeof RTCPeerConnection === 'undefined') return null;
+        if (state.rtcPeers.has(remoteId)) return state.rtcPeers.get(remoteId);
+
+        const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+        const entry = {
+          pc,
+          dc: null,
+          pendingChunkMeta: null,
+          incomingFiles: new Map()
+        };
+        state.rtcPeers.set(remoteId, entry);
+
+        pc.onicecandidate = (e) => {
+          if (e.candidate) {
+            sendRtcSignal(remoteId, { type: 'ice', candidate: e.candidate.toJSON() });
+          }
+        };
+
+        pc.onconnectionstatechange = () => {
+          const st = pc.connectionState;
+          if (st === 'failed' || st === 'disconnected' || st === 'closed') {
+            closeRtcPeer(remoteId);
+          }
+        };
+
+        pc.ondatachannel = (e) => {
+          attachDataChannel(remoteId, entry, e.channel);
+        };
+
+        if (isInitiator) {
+          const dc = pc.createDataChannel('quickdrop', { ordered: true });
+          attachDataChannel(remoteId, entry, dc);
+          pc.createOffer()
+            .then(offer => pc.setLocalDescription(offer))
+            .then(() => sendRtcSignal(remoteId, { type: 'offer', sdp: pc.localDescription }))
+            .catch(() => closeRtcPeer(remoteId));
+        }
+
+        return entry;
+      }
+
+      function attachDataChannel(remoteId, entry, dc) {
+        dc.binaryType = 'arraybuffer';
+        entry.dc = dc;
+
+        dc.onopen = () => {
+          updatePresenceUI();
+        };
+        dc.onclose = () => {
+          updatePresenceUI();
+        };
+        dc.onerror = () => {
+          updatePresenceUI();
+        };
+        dc.onmessage = (e) => {
+          handleP2PMessage(remoteId, entry, e.data);
+        };
+      }
+
+      async function handleRtcSignal(payload) {
+        if (!payload || payload.to !== state.senderId || !payload.from) return;
+        const remoteId = payload.from;
+
+        try {
+          if (payload.type === 'offer') {
+            closeRtcPeer(remoteId);
+            const entry = ensureRtcPeer(remoteId, false);
+            if (!entry) return;
+            await entry.pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+            const answer = await entry.pc.createAnswer();
+            await entry.pc.setLocalDescription(answer);
+            sendRtcSignal(remoteId, { type: 'answer', sdp: entry.pc.localDescription });
+          } else if (payload.type === 'answer') {
+            const entry = state.rtcPeers.get(remoteId);
+            if (!entry || entry.pc.signalingState !== 'have-local-offer') return;
+            await entry.pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+          } else if (payload.type === 'ice' && payload.candidate) {
+            const entry = state.rtcPeers.get(remoteId);
+            if (!entry) return;
+            await entry.pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
+          }
+        } catch (e) {
+          // Silently fall back to Cloud Sync if direct P2P handshake isn't possible
+        }
+      }
+
+      function handleP2PMessage(remoteId, entry, data) {
+        // Binary chunk frame corresponding to the preceding file-chunk-meta
+        if (data instanceof ArrayBuffer || data instanceof Blob) {
+          const meta = entry.pendingChunkMeta;
+          entry.pendingChunkMeta = null;
+          if (!meta) return;
+          const transfer = entry.incomingFiles.get(meta.fileId);
+          if (!transfer) return;
+
+          const pushChunk = (buf) => {
+            transfer.chunks[meta.index] = buf;
+            transfer.receivedCount++;
+            const pct = transfer.meta.totalChunks > 0
+              ? Math.min(100, Math.round((transfer.receivedCount / transfer.meta.totalChunks) * 100))
+              : 100;
+            updateFileProgress(transfer.bubbleEl, pct);
+          };
+
+          if (data instanceof Blob) {
+            data.arrayBuffer().then(pushChunk);
+          } else {
+            pushChunk(data);
+          }
+          return;
+        }
+
+        if (typeof data !== 'string') return;
+        let msg;
+        try { msg = JSON.parse(data); } catch (e) { return; }
+
+        if (msg.type === 'text') {
+          if (msg.id && state.renderedIds.has(msg.id)) return;
+          if (msg.id) state.renderedIds.add(msg.id);
+          hideRemoteTyping();
+          renderTextBubble({
+            direction: 'in',
+            sender: msg.sender || 'Device',
+            text: msg.text || '',
+            time: new Date(),
+            transport: 'Direct'
+          });
+          playChime('in');
+        } else if (msg.type === 'file-start') {
+          hideRemoteTyping();
+          const bubble = renderFileBubble({
+            direction: 'in',
+            sender: msg.sender || 'Device',
+            name: msg.name || 'file',
+            size: msg.size || 0,
+            mime: msg.mime || 'application/octet-stream',
+            time: new Date(),
+            progress: 0,
+            transport: 'Direct'
+          });
+          entry.incomingFiles.set(msg.fileId, {
+            meta: msg,
+            chunks: new Array(msg.totalChunks),
+            receivedCount: 0,
+            bubbleEl: bubble
+          });
+        } else if (msg.type === 'file-chunk-meta') {
+          entry.pendingChunkMeta = msg;
+        } else if (msg.type === 'file-end') {
+          const transfer = entry.incomingFiles.get(msg.fileId);
+          if (!transfer) return;
+          const blob = new Blob(transfer.chunks, { type: transfer.meta.mime || 'application/octet-stream' });
+          const blobUrl = URL.createObjectURL(blob);
+          finalizeFileBubble(transfer.bubbleEl, {
+            name: transfer.meta.name,
+            mime: transfer.meta.mime,
+            url: blobUrl
+          });
+          if (state.autoDownload) {
+            downloadFileWithOriginalName(blobUrl, transfer.meta.name);
+            showToast('Auto-saved: ' + transfer.meta.name);
+          }
+          entry.incomingFiles.delete(msg.fileId);
+          playChime('in');
+        }
+      }
+
+      function reconcileP2PConnections() {
+        if (!state.realtimeSubscribed) return;
+        const otherIds = new Set(
+          Array.from(state.onlineDevices.keys()).filter(id => id !== state.senderId)
+        );
+        // Close peers no longer online
+        Array.from(state.rtcPeers.keys()).forEach(id => {
+          if (!otherIds.has(id)) closeRtcPeer(id);
+        });
+        // Deterministically initiate P2P from higher senderId to avoid offer glare
+        otherIds.forEach(remoteId => {
+          if (!state.rtcPeers.has(remoteId) && state.senderId > remoteId) {
+            ensureRtcPeer(remoteId, true);
+          }
+        });
+      }
+
+      function waitForP2PDrain(channels) {
+        return new Promise((resolve) => {
+          const check = () => {
+            const busy = channels.some(({ dc }) => dc.readyState === 'open' && dc.bufferedAmount > 1024 * 1024);
+            if (busy) setTimeout(check, 20);
+            else resolve();
+          };
+          check();
+        });
+      }
+
+      // =========================================================================
+      // UI STATUS & PRESENCE
+      // =========================================================================
       function updateRoomUI() {
         if (state.activeRoom) {
           el.activeRoomBadge.classList.remove('hidden');
           el.leaveRoomBtn.classList.remove('hidden');
           el.activeRoomText.textContent = 'Room: ' + state.activeRoom.name + (state.activeRoom.pin ? ' (PIN)' : '');
-          el.activeRoomRole.textContent = state.activeRoom.role === 'host' ? 'Host' : 'Joined';
+          el.activeRoomRole.textContent = 'Synced';
         } else {
           el.activeRoomBadge.classList.add('hidden');
           el.leaveRoomBtn.classList.add('hidden');
         }
         renderQRCode();
+        updatePresenceUI();
       }
 
-      // Render Connected Devices & Chat Header
-      function updateConnectedUI() {
-        const count = state.connections.size;
-        el.connectedCount.textContent = String(count);
+      function updatePresenceUI() {
+        const others = Array.from(state.onlineDevices.entries())
+          .filter(([id]) => id !== state.senderId)
+          .map(([id, info]) => {
+            const rtc = state.rtcPeers.get(id);
+            const isDirect = !!(rtc && rtc.dc && rtc.dc.readyState === 'open');
+            return { id, name: info.name || 'Device', isDirect };
+          });
 
-        if (count === 0) {
-          el.chatTitle.textContent = state.activeRoom ? ('Room: ' + state.activeRoom.name) : 'Waiting for device...';
-          el.chatSubtitle.textContent = state.activeRoom
-            ? 'Waiting for your other device to open this room...'
-            : 'Scan QR code or enter pairing code to connect';
+        el.connectedCount.textContent = String(others.length);
+        const directActive = canUseDirectP2P();
+
+        if (directActive) {
+          setStatus('direct', 'Direct P2P');
+          el.transportModePill.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 shrink-0';
+          el.transportModePill.textContent = 'Direct • 0 Cloud';
+        } else if (state.client) {
+          setStatus('ready', state.realtimeSubscribed ? 'Cloud Sync' : 'Synced');
+          el.transportModePill.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300 shrink-0';
+          el.transportModePill.textContent = 'Cloud Sync';
+        }
+
+        if (others.length === 0) {
+          el.chatTitle.textContent = state.activeRoom
+            ? ('Room: ' + state.activeRoom.name)
+            : ('Code: ' + state.myCode);
+          el.chatSubtitle.textContent = 'Cloud Sync ready — Direct P2P activates when both devices are on same Wi-Fi';
           el.peersList.innerHTML =
             '<div class="text-xs text-slate-500 dark:text-slate-400 text-center py-4 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">' +
-              'No devices paired yet. Scan the QR code or enter a pairing code above.' +
+              'No other device open right now. Messages sent here will sync via Cloud when you open this room on your phone.' +
             '</div>';
           return;
         }
 
-        const entries = Array.from(state.connections.values());
-        if (count === 1) {
-          el.chatTitle.textContent = entries[0].name;
-          el.chatSubtitle.textContent = 'Connected • Direct P2P (' + entries[0].code + ')';
+        if (others.length === 1) {
+          el.chatTitle.textContent = others[0].name;
+          el.chatSubtitle.textContent = directActive
+            ? 'Direct P2P (Same Network) • 0 Cloud Storage Used'
+            : 'Cloud Sync (Different Network) • Instant Delivery';
         } else {
-          el.chatTitle.textContent = count + ' Devices Connected';
-          el.chatSubtitle.textContent = entries.map(e => e.name).join(', ');
+          el.chatTitle.textContent = others.length + ' Devices Online';
+          el.chatSubtitle.textContent = (directActive ? 'Direct P2P • ' : 'Cloud Sync • ') + others.map(d => d.name).join(', ');
         }
 
-        el.peersList.innerHTML = entries.map(item =>
+        el.peersList.innerHTML = others.map(item =>
           '<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-wa-headerDark border border-slate-200 dark:border-slate-700">' +
             '<div class="flex items-center gap-2.5 min-w-0">' +
               '<div class="w-8 h-8 rounded-full bg-wa-teal/15 text-wa-teal dark:text-wa-green flex items-center justify-center shrink-0">' +
@@ -756,106 +1088,238 @@
               '</div>' +
               '<div class="min-w-0">' +
                 '<p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">' + escapeHtml(item.name) + '</p>' +
-                '<p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-mono truncate">' + escapeHtml(item.code) + ' • Online</p>' +
+                '<p class="text-[11px] ' + (item.isDirect ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-sky-400') + '">' +
+                  (item.isDirect ? 'Direct P2P • 0 Cloud' : 'Cloud Sync') +
+                '</p>' +
               '</div>' +
             '</div>' +
-            '<button type="button" data-disconnect-id="' + escapeHtml(item.conn.peer) + '" title="Disconnect" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shrink-0">' +
-              '<i data-lucide="unplug" class="w-4 h-4"></i>' +
-            '</button>' +
+            '<span class="w-2.5 h-2.5 rounded-full ' + (item.isDirect ? 'bg-emerald-500' : 'bg-sky-500') + ' shrink-0"></span>' +
           '</div>'
         ).join('');
         lucide.createIcons();
       }
 
-      // PeerJS Initialization (Standard Mode or Personal Room Mode)
-      function initPeer(customCode, roomTarget) {
-        if (state.peer) {
-          try { state.peer.destroy(); } catch (e) {}
-          state.peer = null;
+      // =========================================================================
+      // SUPABASE CLOUD SYNC & ROOM SUBSCRIPTION
+      // =========================================================================
+      function initSupabaseClient() {
+        if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) {
+          setStatus('error', 'Add Keys');
+          return false;
         }
-        state.connections.clear();
-        updateConnectedUI();
+        if (typeof window.supabase === 'undefined' || !window.supabase.createClient) {
+          setStatus('error', 'Offline');
+          return false;
+        }
+        try {
+          state.client = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+          return true;
+        } catch (e) {
+          setStatus('error', 'Config Error');
+          return false;
+        }
+      }
 
-        if (!roomTarget) {
-          state.myCode = (customCode || state.myCode || generateCode(6)).toUpperCase().replace(/[^A-Z0-9]/g, '');
-          storageSet('qdrop_code', state.myCode);
-          renderQRCode();
+      async function joinRoomChannel(roomId, label) {
+        state.activeRoomId = roomId;
+        state.activeRoomLabel = label;
+        state.onlineDevices.clear();
+        closeAllRtcPeers();
+        clearMessagesUI();
+        updateRoomUI();
+
+        if (!state.client) {
+          if (!initSupabaseClient()) return;
         }
 
-        setPeerStatus('connecting', 'Connecting...');
+        if (state.channel) {
+          try { await state.client.removeChannel(state.channel); } catch (e) {}
+          state.channel = null;
+        }
+        state.realtimeSubscribed = false;
+        clearInterval(state.pollInterval);
+        state.pollInterval = null;
 
-        if (typeof Peer === 'undefined') {
-          setPeerStatus('error', 'Offline');
+        setStatus('connecting', 'Syncing...');
+
+        if (CONFIG.AUTO_CLEANUP_HOURS > 0) {
+          try {
+            const cutoff = new Date(Date.now() - CONFIG.AUTO_CLEANUP_HOURS * 3600 * 1000).toISOString();
+            await state.client
+              .from(TABLE_NAME)
+              .delete()
+              .eq('room_id', roomId)
+              .lt('created_at', cutoff);
+          } catch (e) {}
+        }
+
+        try {
+          const { data, error } = await state.client
+            .from(TABLE_NAME)
+            .select('*')
+            .eq('room_id', roomId)
+            .order('created_at', { ascending: true })
+            .limit(100);
+
+          if (error) {
+            setStatus('error', 'DB Error');
+            showToast('Supabase error: ' + (error.message || 'check table setup'));
+            return;
+          }
+          setStatus('ready', 'Synced');
+          if (data && data.length) {
+            data.forEach(row => renderServerRow(row, false));
+          }
+        } catch (e) {
+          setStatus('error', 'Sync Error');
           return;
         }
 
-        const peerIdToClaim = roomTarget
-          ? (roomTarget.asGuest ? (PEER_PREFIX + generateCode(6)) : roomTarget.hostPeerId)
-          : (PEER_PREFIX + state.myCode);
+        state.pollInterval = setInterval(() => {
+          if (!state.realtimeSubscribed && document.visibilityState === 'visible') {
+            pollNewMessages();
+          }
+        }, 2500);
 
-        try {
-          const peer = new Peer(peerIdToClaim, {
-            debug: 0,
-            config: {
-              iceServers: [
-                { urls: 'stun:stun.l.google.com:19302' },
-                { urls: 'stun:stun1.l.google.com:19302' }
-              ]
+        const channel = state.client.channel('qd-' + roomId, {
+          config: { presence: { key: state.senderId } }
+        });
+
+        channel
+          .on(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: TABLE_NAME, filter: 'room_id=eq.' + roomId },
+            (payload) => {
+              if (payload && payload.new) {
+                const isIncoming = payload.new.sender_id !== state.senderId;
+                renderServerRow(payload.new, isIncoming);
+              }
             }
-          });
-          state.peer = peer;
-
-          peer.on('open', () => {
-            setPeerStatus('ready', roomTarget ? 'Room Ready' : 'Ready');
-
-            if (roomTarget && roomTarget.asGuest) {
+          )
+          .on(
+            'postgres_changes',
+            { event: 'DELETE', schema: 'public', table: TABLE_NAME, filter: 'room_id=eq.' + roomId },
+            () => {
+              refreshRoomMessages();
+            }
+          )
+          .on('broadcast', { event: 'typing' }, ({ payload }) => {
+            if (payload && payload.senderId !== state.senderId) {
+              showRemoteTyping((payload.name || 'Device') + ' is typing...');
+            }
+          })
+          .on('broadcast', { event: 'rtc-signal' }, ({ payload }) => {
+            handleRtcSignal(payload);
+          })
+          .on('presence', { event: 'sync' }, () => {
+            state.onlineDevices.clear();
+            const pres = channel.presenceState();
+            Object.keys(pres).forEach((key) => {
+              const entries = pres[key];
+              if (entries && entries.length) {
+                state.onlineDevices.set(key, entries[entries.length - 1]);
+              }
+            });
+            reconcileP2PConnections();
+            updatePresenceUI();
+          })
+          .subscribe(async (status) => {
+            if (status === 'SUBSCRIBED') {
+              state.realtimeSubscribed = true;
+              updatePresenceUI();
               try {
-                const conn = peer.connect(roomTarget.hostPeerId, { reliable: true });
-                setupConnection(conn, roomTarget.name.toUpperCase());
-              } catch (e) {
-                showToast('Could not join room host');
-              }
-              return;
-            }
-
-            if (!roomTarget) {
-              const params = new URLSearchParams(window.location.search);
-              const joinCode = (params.get('join') || '').trim().toUpperCase();
-              if (joinCode && joinCode !== state.myCode) {
-                el.remoteCodeInput.value = joinCode;
-                connectToCode(joinCode);
-                try { window.history.replaceState({}, '', window.location.pathname); } catch (e) {}
-              }
+                await channel.track({ name: state.deviceName, joinedAt: Date.now() });
+              } catch (e) {}
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+              state.realtimeSubscribed = false;
             }
           });
 
-          peer.on('connection', (conn) => {
-            setupConnection(conn);
-          });
+        state.channel = channel;
+      }
 
-          peer.on('disconnected', () => {
-            setPeerStatus('error', 'Disconnected');
+      async function pollNewMessages() {
+        if (!state.client || !state.activeRoomId) return;
+        try {
+          const { data, error } = await state.client
+            .from(TABLE_NAME)
+            .select('*')
+            .eq('room_id', state.activeRoomId)
+            .order('created_at', { ascending: true })
+            .limit(100);
+          if (error || !data) return;
+          if (data.length === 0 && state.renderedIds.size > 0) {
+            clearMessagesUI();
+            return;
+          }
+          data.forEach(row => {
+            if (!state.renderedIds.has(row.id)) {
+              const isIncoming = row.sender_id !== state.senderId;
+              renderServerRow(row, isIncoming);
+            }
           });
+        } catch (e) {}
+      }
 
-          peer.on('error', (err) => {
-            if (err && err.type === 'unavailable-id') {
-              if (roomTarget && !roomTarget.asGuest) {
-                state.activeRoom.role = 'guest';
-                updateRoomUI();
-                initPeer(null, { ...roomTarget, asGuest: true });
-                return;
-              }
-              initPeer(generateCode(6));
-              return;
-            }
-            if (err && err.type === 'peer-unavailable') {
-              showToast('Device not found. Make sure the other device has the page open.');
-              return;
-            }
-            setPeerStatus('error', 'Network error');
+      async function refreshRoomMessages() {
+        if (!state.client || !state.activeRoomId) return;
+        try {
+          const { data } = await state.client
+            .from(TABLE_NAME)
+            .select('*')
+            .eq('room_id', state.activeRoomId)
+            .order('created_at', { ascending: true })
+            .limit(100);
+          clearMessagesUI();
+          if (data && data.length) {
+            data.forEach(row => renderServerRow(row, false));
+          }
+        } catch (e) {}
+      }
+
+      function renderServerRow(row, isLiveIncoming) {
+        if (!row || !row.id || state.renderedIds.has(row.id)) return;
+        state.renderedIds.add(row.id);
+
+        const isOut = row.sender_id === state.senderId;
+        const time = row.created_at ? new Date(row.created_at) : new Date();
+
+        if (row.msg_type === 'file') {
+          const bubble = renderFileBubble({
+            direction: isOut ? 'out' : 'in',
+            sender: row.sender_name || 'Device',
+            name: row.file_name || 'file',
+            size: row.file_size || 0,
+            mime: row.file_mime || 'application/octet-stream',
+            time,
+            progress: 100,
+            transport: 'Cloud'
           });
-        } catch (e) {
-          setPeerStatus('error', 'Unavailable');
+          finalizeFileBubble(bubble, {
+            name: row.file_name || 'file',
+            mime: row.file_mime || 'application/octet-stream',
+            url: row.file_url
+          });
+          if (isLiveIncoming) {
+            hideRemoteTyping();
+            playChime('in');
+            if (state.autoDownload && row.file_url) {
+              downloadFileWithOriginalName(row.file_url, row.file_name);
+              showToast('Auto-saved: ' + row.file_name);
+            }
+          }
+        } else {
+          renderTextBubble({
+            direction: isOut ? 'out' : 'in',
+            sender: row.sender_name || 'Device',
+            text: row.body || '',
+            time,
+            transport: 'Cloud'
+          });
+          if (isLiveIncoming) {
+            hideRemoteTyping();
+            playChime('in');
+          }
         }
       }
 
@@ -865,29 +1329,21 @@
           showToast('Enter a room name first');
           return;
         }
-        const hostPeerId = computeRoomHostId(cleanName, pin);
-        state.activeRoom = {
-          name: cleanName,
-          pin: (pin || '').trim(),
-          role: 'host',
-          hostPeerId
-        };
+        const roomId = computeRoomId(cleanName, pin);
+        state.activeRoom = { name: cleanName, pin: (pin || '').trim() };
         storageSet('qdrop_room_name', cleanName);
         storageSet('qdrop_room_pin', (pin || '').trim());
         el.roomNameInput.value = cleanName;
         el.roomPinInput.value = (pin || '').trim();
-        updateRoomUI();
-        addSystemMessage('Entered Auto-Connect Room "' + cleanName + '"');
-        initPeer(null, { name: cleanName, hostPeerId, asGuest: false });
+        joinRoomChannel(roomId, cleanName);
+        closeSidebarMobile();
       }
 
       function leavePersonalRoom() {
         state.activeRoom = null;
         storageSet('qdrop_room_name', '');
         storageSet('qdrop_room_pin', '');
-        updateRoomUI();
-        addSystemMessage('Left Auto-Connect Room');
-        initPeer(state.myCode);
+        joinRoomChannel('CODE-' + state.myCode, state.myCode);
       }
 
       function connectToCode(rawCode) {
@@ -896,165 +1352,246 @@
           showToast('Enter a valid pairing code');
           return;
         }
-        if (clean === state.myCode && !state.activeRoom) {
-          showToast('That is this device\'s own code');
-          return;
-        }
-        if (!state.peer || state.peer.disconnected) {
-          showToast('Not connected to signaling server yet');
-          return;
-        }
-
-        const targetPeerId = PEER_PREFIX + clean;
-        if (state.connections.has(targetPeerId)) {
-          showToast('Already connected to ' + clean);
-          return;
-        }
-
-        showToast('Connecting to ' + clean + '...');
-        try {
-          const conn = state.peer.connect(targetPeerId, { reliable: true });
-          setupConnection(conn, clean);
-        } catch (e) {
-          showToast('Could not connect');
-        }
+        state.activeRoom = null;
+        state.myCode = clean;
+        storageSet('qdrop_code', clean);
+        el.remoteCodeInput.value = '';
+        joinRoomChannel('CODE-' + clean, clean);
+        showToast('Joined room ' + clean);
+        closeSidebarMobile();
       }
 
-      function setupConnection(conn, expectedCode) {
-        const remoteCode = expectedCode || conn.peer.replace(PEER_PREFIX, '').replace(ROOM_PREFIX, '');
+      // =========================================================================
+      // HYBRID SEND: DIRECT P2P FIRST (0 CLOUD), AUTOMATIC CLOUD FALLBACK
+      // =========================================================================
+      async function sendMessage() {
+        const text = el.messageInput.value.trim();
+        if (!text) return;
 
-        conn.on('open', () => {
-          state.connections.set(conn.peer, {
-            conn,
-            name: 'Device ' + remoteCode,
-            code: remoteCode
+        el.messageInput.value = '';
+        autoResizeTextarea();
+
+        // 1. Try Direct P2P first when on same network (uses 0 Supabase rows!)
+        if (canUseDirectP2P()) {
+          const msgId = 'p2p_' + Date.now() + '_' + generateCode(4);
+          const payload = JSON.stringify({
+            type: 'text',
+            id: msgId,
+            sender: state.deviceName,
+            text
           });
-          conn.send({
-            type: 'hello',
-            name: state.deviceName,
-            code: state.activeRoom ? state.activeRoom.name : state.myCode
+          const channels = getOpenP2PChannels();
+          let sentDirect = false;
+          channels.forEach(({ dc }) => {
+            try { dc.send(payload); sentDirect = true; } catch (e) {}
           });
-          updateConnectedUI();
-          addSystemMessage('Connected to device (' + remoteCode + ')');
-          playChime('in');
-          closeSidebarMobile();
-          el.remoteCodeInput.value = '';
-        });
-
-        conn.on('data', (data) => {
-          handleIncomingData(conn, data);
-        });
-
-        conn.on('close', () => {
-          const info = state.connections.get(conn.peer);
-          if (info) {
-            state.connections.delete(conn.peer);
-            updateConnectedUI();
-            addSystemMessage(info.name + ' disconnected');
-          }
-        });
-
-        conn.on('error', () => {
-          showToast('Connection error with ' + remoteCode);
-        });
-      }
-
-      function handleIncomingData(conn, data) {
-        if (!data || typeof data !== 'object') return;
-        const info = state.connections.get(conn.peer);
-
-        switch (data.type) {
-          case 'hello':
-            if (info) {
-              info.name = data.name || info.name;
-              info.code = data.code || info.code;
-              updateConnectedUI();
-            }
-            break;
-
-          case 'typing':
-            showRemoteTyping((info ? info.name : 'Device') + ' is typing...');
-            break;
-
-          case 'text':
-            hideRemoteTyping();
+          if (sentDirect) {
+            state.renderedIds.add(msgId);
             renderTextBubble({
-              direction: 'in',
-              sender: data.sender || (info ? info.name : 'Device'),
-              text: data.text || '',
-              time: new Date()
+              direction: 'out',
+              sender: state.deviceName,
+              text,
+              time: new Date(),
+              transport: 'Direct'
             });
-            playChime('in');
-            break;
+            playChime('out');
+            return;
+          }
+        }
 
-          case 'file-start': {
-            hideRemoteTyping();
-            const bubble = renderFileBubble({
-              id: data.fileId,
-              direction: 'in',
-              sender: data.sender || (info ? info.name : 'Device'),
-              name: data.name || 'file',
-              size: data.size || 0,
-              mime: data.mime || 'application/octet-stream',
+        // 2. Fallback to Cloud Sync (Supabase) for different networks or locked device
+        if (!state.client) {
+          showToast('Not connected to cloud sync');
+          return;
+        }
+        try {
+          const { data, error } = await state.client
+            .from(TABLE_NAME)
+            .insert({
+              room_id: state.activeRoomId,
+              sender_id: state.senderId,
+              sender_name: state.deviceName,
+              msg_type: 'text',
+              body: text
+            })
+            .select()
+            .single();
+
+          if (error) {
+            showToast('Send failed: ' + (error.message || 'check Supabase'));
+            return;
+          }
+          if (data) {
+            renderServerRow(data, false);
+            playChime('out');
+          }
+        } catch (e) {
+          showToast('Could not send message');
+        }
+      }
+
+      function uploadToCloudinary(file, onProgress) {
+        return new Promise((resolve, reject) => {
+          if (!CONFIG.CLOUDINARY_CLOUD_NAME || !CONFIG.CLOUDINARY_UPLOAD_PRESET) {
+            reject(new Error('Cloudinary config missing'));
+            return;
+          }
+          const mime = file.type || '';
+          const resourceType = mime.startsWith('image/')
+            ? 'image'
+            : (mime.startsWith('video/') || mime.startsWith('audio/'))
+              ? 'video'
+              : 'raw';
+          const url = 'https://api.cloudinary.com/v1_1/' + encodeURIComponent(CONFIG.CLOUDINARY_CLOUD_NAME) + '/' + resourceType + '/upload';
+          const xhr = new XMLHttpRequest();
+          const formData = new FormData();
+          formData.append('file', file);
+          formData.append('upload_preset', CONFIG.CLOUDINARY_UPLOAD_PRESET);
+          formData.append('folder', 'quickdrop');
+
+          xhr.open('POST', url, true);
+          xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable && typeof onProgress === 'function') {
+              onProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)));
+            }
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                resolve(JSON.parse(xhr.responseText));
+              } catch (err) {
+                reject(new Error('Invalid Cloudinary response'));
+              }
+            } else {
+              reject(new Error('Upload failed (' + xhr.status + ')'));
+            }
+          };
+          xhr.onerror = () => reject(new Error('Network error during file upload'));
+          xhr.send(formData);
+        });
+      }
+
+      async function sendFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+
+        for (const file of files) {
+          const useDirect = canUseDirectP2P();
+
+          if (useDirect) {
+            // Direct P2P chunked transfer — 0 MB Cloudinary storage used!
+            const channels = getOpenP2PChannels();
+            const fileId = 'f_' + Date.now() + '_' + generateCode(4);
+            const localUrl = URL.createObjectURL(file);
+            const bubbleEl = renderFileBubble({
+              direction: 'out',
+              sender: state.deviceName,
+              name: file.name,
+              size: file.size,
+              mime: file.type || 'application/octet-stream',
               time: new Date(),
               progress: 0,
-              url: null
+              transport: 'Direct'
             });
-            state.incomingFiles.set(data.fileId, {
-              meta: data,
-              chunks: new Array(data.totalChunks),
-              receivedCount: 0,
-              receivedBytes: 0,
-              bubbleEl: bubble
-            });
-            break;
-          }
 
-          case 'file-chunk': {
-            const transfer = state.incomingFiles.get(data.fileId);
-            if (!transfer) return;
-            transfer.chunks[data.index] = data.chunk;
-            transfer.receivedCount++;
-            transfer.receivedBytes += (data.chunk && data.chunk.byteLength) ? data.chunk.byteLength : 0;
-            const pct = transfer.meta.totalChunks > 0
-              ? Math.min(100, Math.round((transfer.receivedCount / transfer.meta.totalChunks) * 100))
-              : 100;
-            updateFileProgress(transfer.bubbleEl, pct);
-            break;
-          }
+            try {
+              const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+              const startMsg = JSON.stringify({
+                type: 'file-start',
+                fileId,
+                sender: state.deviceName,
+                name: file.name,
+                size: file.size,
+                mime: file.type || 'application/octet-stream',
+                totalChunks
+              });
+              channels.forEach(({ dc }) => dc.send(startMsg));
 
-          case 'file-end': {
-            const transfer = state.incomingFiles.get(data.fileId);
-            if (!transfer) return;
-            const blob = new Blob(transfer.chunks, { type: transfer.meta.mime || 'application/octet-stream' });
-            const url = URL.createObjectURL(blob);
-            finalizeFileBubble(transfer.bubbleEl, {
-              name: transfer.meta.name,
-              size: transfer.meta.size,
-              mime: transfer.meta.mime,
-              url
-            });
-            if (state.autoDownload) {
-              triggerAutoDownload(url, transfer.meta.name);
-              showToast('Auto-saved: ' + transfer.meta.name);
+              let offset = 0;
+              let index = 0;
+              while (offset < file.size || (file.size === 0 && index === 0)) {
+                const slice = file.slice(offset, offset + CHUNK_SIZE);
+                const buffer = await slice.arrayBuffer();
+                await waitForP2PDrain(channels);
+
+                const metaMsg = JSON.stringify({ type: 'file-chunk-meta', fileId, index });
+                channels.forEach(({ dc }) => {
+                  dc.send(metaMsg);
+                  dc.send(buffer);
+                });
+
+                offset += CHUNK_SIZE;
+                index++;
+                const pct = Math.min(100, Math.round((index / totalChunks) * 100));
+                updateFileProgress(bubbleEl, pct);
+              }
+
+              const endMsg = JSON.stringify({ type: 'file-end', fileId });
+              channels.forEach(({ dc }) => dc.send(endMsg));
+
+              finalizeFileBubble(bubbleEl, {
+                name: file.name,
+                mime: file.type || 'application/octet-stream',
+                url: localUrl
+              });
+              playChime('out');
+              continue;
+            } catch (e) {
+              // If P2P dropped mid-transfer, remove temp bubble and fall through to Cloud Sync!
+              bubbleEl.remove();
             }
-            state.incomingFiles.delete(data.fileId);
-            playChime('in');
-            break;
+          }
+
+          // Cloud Sync Fallback (Cloudinary + Supabase)
+          if (!state.client) {
+            showToast('Not connected to cloud sync');
+            return;
+          }
+          const tempBubble = renderFileBubble({
+            direction: 'out',
+            sender: state.deviceName,
+            name: file.name,
+            size: file.size,
+            mime: file.type || 'application/octet-stream',
+            time: new Date(),
+            progress: 2,
+            transport: 'Cloud'
+          });
+
+          try {
+            const uploaded = await uploadToCloudinary(file, (pct) => {
+              updateFileProgress(tempBubble, pct);
+            });
+
+            const { data, error } = await state.client
+              .from(TABLE_NAME)
+              .insert({
+                room_id: state.activeRoomId,
+                sender_id: state.senderId,
+                sender_name: state.deviceName,
+                msg_type: 'file',
+                file_url: uploaded.secure_url,
+                file_name: file.name,
+                file_size: file.size,
+                file_mime: file.type || 'application/octet-stream'
+              })
+              .select()
+              .single();
+
+            if (error) throw new Error(error.message || 'Database insert failed');
+
+            if (data && data.id) state.renderedIds.add(data.id);
+            finalizeFileBubble(tempBubble, {
+              name: file.name,
+              mime: file.type || 'application/octet-stream',
+              url: uploaded.secure_url
+            });
+            playChime('out');
+          } catch (err) {
+            tempBubble.remove();
+            showToast(err.message || 'File upload failed');
           }
         }
-      }
-
-      function triggerAutoDownload(url, filename) {
-        try {
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename || 'download';
-          a.style.display = 'none';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-        } catch (e) {}
       }
 
       // Typing indicator
@@ -1068,136 +1605,8 @@
         el.typingBanner.classList.add('hidden');
       }
 
-      function broadcastPayload(payload) {
-        state.connections.forEach(({ conn }) => {
-          if (conn && conn.open) {
-            try { conn.send(payload); } catch (e) {}
-          }
-        });
-      }
-
-      // Send Text Message
-      function sendMessage() {
-        const text = el.messageInput.value.trim();
-        if (!text) return;
-
-        if (state.connections.size === 0) {
-          showToast('Connect a device first');
-          return;
-        }
-
-        renderTextBubble({
-          direction: 'out',
-          sender: state.deviceName,
-          text,
-          time: new Date()
-        });
-        playChime('out');
-
-        el.messageInput.value = '';
-        autoResizeTextarea();
-
-        broadcastPayload({
-          type: 'text',
-          sender: state.deviceName,
-          text
-        });
-      }
-
-      // Send Files with 64KB Chunking
-      async function sendFiles(fileList) {
-        const files = Array.from(fileList || []);
-        if (!files.length) return;
-
-        if (state.connections.size === 0) {
-          showToast('Connect a device first');
-          return;
-        }
-
-        for (const file of files) {
-          const fileId = 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-          const localUrl = URL.createObjectURL(file);
-
-          const bubbleEl = renderFileBubble({
-            id: fileId,
-            direction: 'out',
-            sender: state.deviceName,
-            name: file.name,
-            size: file.size,
-            mime: file.type || 'application/octet-stream',
-            time: new Date(),
-            progress: 0,
-            url: localUrl
-          });
-
-          const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
-          broadcastPayload({
-            type: 'file-start',
-            fileId,
-            sender: state.deviceName,
-            name: file.name,
-            size: file.size,
-            mime: file.type || 'application/octet-stream',
-            totalChunks
-          });
-
-          let offset = 0;
-          let index = 0;
-          while (offset < file.size || (file.size === 0 && index === 0)) {
-            const slice = file.slice(offset, offset + CHUNK_SIZE);
-            const buffer = await slice.arrayBuffer();
-
-            await waitForBufferDrain();
-
-            broadcastPayload({
-              type: 'file-chunk',
-              fileId,
-              index,
-              chunk: buffer
-            });
-
-            offset += CHUNK_SIZE;
-            index++;
-            const pct = Math.min(100, Math.round((index / totalChunks) * 100));
-            updateFileProgress(bubbleEl, pct);
-          }
-
-          broadcastPayload({ type: 'file-end', fileId });
-          finalizeFileBubble(bubbleEl, {
-            name: file.name,
-            size: file.size,
-            mime: file.type || 'application/octet-stream',
-            url: localUrl
-          });
-          playChime('out');
-        }
-      }
-
-      function waitForBufferDrain() {
-        return new Promise((resolve) => {
-          const check = () => {
-            let congested = false;
-            state.connections.forEach(({ conn }) => {
-              if (conn && conn.dataChannel && conn.dataChannel.bufferedAmount > 1024 * 1024) {
-                congested = true;
-              }
-            });
-            if (congested) {
-              setTimeout(check, 25);
-            } else {
-              resolve();
-            }
-          };
-          check();
-        });
-      }
-
       // Voice Note Recording
       async function startVoiceRecording() {
-        if (state.connections.size === 0) {
-          showToast('Connect a device first');
-          return;
-        }
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
           showToast('Voice recording is not supported in this browser');
           return;
@@ -1264,6 +1673,14 @@
       }
 
       // Render Messages
+      function clearMessagesUI() {
+        state.renderedIds.clear();
+        Array.from(el.messagesContainer.children).forEach(child => {
+          if (child !== el.welcomeNotice) child.remove();
+        });
+        el.welcomeNotice.classList.remove('hidden');
+      }
+
       function hideWelcome() {
         if (el.welcomeNotice) el.welcomeNotice.classList.add('hidden');
       }
@@ -1272,19 +1689,17 @@
         el.messagesContainer.scrollTop = el.messagesContainer.scrollHeight;
       }
 
-      function addSystemMessage(text) {
-        hideWelcome();
-        const div = document.createElement('div');
-        div.className = 'flex justify-center my-2 msg-anim';
-        div.innerHTML =
-          '<span class="px-3 py-1 rounded-full bg-white/85 dark:bg-wa-headerDark/90 text-[11px] font-medium text-slate-600 dark:text-slate-300 shadow-sm">' +
-            escapeHtml(text) +
-          '</span>';
-        el.messagesContainer.appendChild(div);
-        scrollToBottom();
+      function renderTransportTag(transport) {
+        if (!transport) return '';
+        const isDirect = transport === 'Direct';
+        return '<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded ' +
+          (isDirect
+            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+            : 'bg-sky-500/15 text-sky-700 dark:text-sky-300') +
+          '">' + escapeHtml(transport) + '</span>';
       }
 
-      function renderTextBubble({ direction, sender, text, time }) {
+      function renderTextBubble({ direction, sender, text, time, transport }) {
         hideWelcome();
         const isOut = direction === 'out';
         const row = document.createElement('div');
@@ -1299,6 +1714,7 @@
             (!isOut ? '<div class="text-[11px] font-semibold text-wa-teal dark:text-wa-green mb-0.5">' + escapeHtml(sender) + '</div>' : '') +
             '<div class="text-sm whitespace-pre-wrap break-words leading-relaxed">' + linkify(text) + '</div>' +
             '<div class="flex items-center justify-end gap-1.5 mt-1">' +
+              renderTransportTag(transport) +
               '<button type="button" class="copy-msg-btn opacity-70 sm:opacity-0 sm:group-hover:opacity-100 text-[11px] text-slate-500 dark:text-slate-300 hover:text-wa-teal dark:hover:text-wa-green transition-opacity inline-flex items-center gap-0.5" title="Copy text">' +
                 '<i data-lucide="copy" class="w-3 h-3"></i>' +
               '</button>' +
@@ -1317,7 +1733,7 @@
         scrollToBottom();
       }
 
-      function renderFileBubble({ direction, sender, name, size, mime, time, progress }) {
+      function renderFileBubble({ direction, sender, name, size, mime, time, progress, transport }) {
         hideWelcome();
         const isOut = direction === 'out';
         const row = document.createElement('div');
@@ -1342,11 +1758,12 @@
                   '<div class="file-progress-bar h-full bg-wa-green transition-all duration-150" style="width:' + progress + '%"></div>' +
                 '</div>' +
               '</div>' +
-              '<a class="file-download-btn hidden p-2 rounded-full bg-wa-teal hover:bg-wa-tealDark text-white transition-colors shrink-0" title="Download file">' +
+              '<a class="file-download-btn hidden p-2 rounded-full bg-wa-teal hover:bg-wa-tealDark text-white transition-colors shrink-0" target="_blank" rel="noopener noreferrer" title="Download file">' +
                 '<i data-lucide="download" class="w-4 h-4"></i>' +
               '</a>' +
             '</div>' +
-            '<div class="flex items-center justify-end gap-1 mt-1 px-0.5">' +
+            '<div class="flex items-center justify-end gap-1.5 mt-1 px-0.5">' +
+              renderTransportTag(transport) +
               '<span class="text-[10px] text-slate-500 dark:text-slate-300/80">' + formatTime(time) + '</span>' +
               (isOut ? '<i data-lucide="check-check" class="w-3.5 h-3.5 text-sky-500"></i>' : '') +
             '</div>' +
@@ -1373,14 +1790,18 @@
         if (progressWrap) progressWrap.classList.add('hidden');
 
         const dl = row.querySelector('.file-download-btn');
-        if (dl) {
+        if (dl && url) {
           dl.href = url;
           dl.download = name;
           dl.classList.remove('hidden');
+          dl.addEventListener('click', (e) => {
+            e.preventDefault();
+            downloadFileWithOriginalName(url, name);
+          });
         }
 
         const slot = row.querySelector('.file-preview-slot');
-        if (slot && mime) {
+        if (slot && mime && url) {
           if (mime.startsWith('image/')) {
             slot.classList.remove('hidden');
             const img = document.createElement('img');
@@ -1418,7 +1839,6 @@
         return 'file';
       }
 
-      // Lightbox
       function openLightbox(url, title) {
         el.lightboxImg.src = url;
         el.lightboxTitle.textContent = title || 'Image';
@@ -1431,7 +1851,6 @@
         el.lightboxImg.src = '';
       }
 
-      // Mobile sidebar toggle
       function openSidebarMobile() {
         el.sidebar.classList.remove('-translate-x-full');
       }
@@ -1441,13 +1860,11 @@
         }
       }
 
-      // Auto-resize textarea
       function autoResizeTextarea() {
         el.messageInput.style.height = 'auto';
         el.messageInput.style.height = Math.min(el.messageInput.scrollHeight, 128) + 'px';
       }
 
-      // Theme toggle
       function applyTheme(dark) {
         state.darkMode = dark;
         document.documentElement.classList.toggle('dark', dark);
@@ -1463,28 +1880,27 @@
       el.closeSidebarBtn.addEventListener('click', closeSidebarMobile);
       el.themeToggleBtn.addEventListener('click', () => applyTheme(!state.darkMode));
 
-      el.deviceNameInput.addEventListener('change', () => {
+      el.deviceNameInput.addEventListener('change', async () => {
         const val = el.deviceNameInput.value.trim() || detectDefaultDeviceName();
         state.deviceName = val;
         el.deviceNameInput.value = val;
         storageSet('qdrop_name', val);
-        broadcastPayload({ type: 'hello', name: state.deviceName, code: state.activeRoom ? state.activeRoom.name : state.myCode });
+        if (state.channel) {
+          try { await state.channel.track({ name: state.deviceName, joinedAt: Date.now() }); } catch (e) {}
+        }
         showToast('Device name updated');
       });
 
       el.reconnectPeerBtn.addEventListener('click', () => {
-        if (state.activeRoom) {
-          enterPersonalRoom(state.activeRoom.name, state.activeRoom.pin);
-        } else {
-          initPeer(state.myCode);
-        }
-        showToast('Reconnecting...');
+        joinRoomChannel(state.activeRoomId, state.activeRoomLabel);
+        showToast('Refreshing sync...');
       });
 
       el.newCodeBtn.addEventListener('click', () => {
         state.activeRoom = null;
-        updateRoomUI();
-        initPeer(generateCode(6));
+        state.myCode = generateCode(6);
+        storageSet('qdrop_code', state.myCode);
+        joinRoomChannel('CODE-' + state.myCode, state.myCode);
         showToast('Generated new pairing code');
       });
 
@@ -1522,18 +1938,6 @@
 
       el.leaveRoomBtn.addEventListener('click', leavePersonalRoom);
 
-      el.peersList.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-disconnect-id]');
-        if (!btn) return;
-        const peerId = btn.getAttribute('data-disconnect-id');
-        const info = state.connections.get(peerId);
-        if (info && info.conn) {
-          try { info.conn.close(); } catch (err) {}
-        }
-        state.connections.delete(peerId);
-        updateConnectedUI();
-      });
-
       el.autoDownloadToggleBtn.addEventListener('click', () => {
         state.autoDownload = !state.autoDownload;
         storageSet('qdrop_autodl', state.autoDownload ? '1' : '0');
@@ -1552,12 +1956,14 @@
 
       el.clearChatBtn.addEventListener('click', () => el.clearModal.classList.remove('hidden'));
       el.cancelClearBtn.addEventListener('click', () => el.clearModal.classList.add('hidden'));
-      el.confirmClearBtn.addEventListener('click', () => {
+      el.confirmClearBtn.addEventListener('click', async () => {
         el.clearModal.classList.add('hidden');
-        Array.from(el.messagesContainer.children).forEach(child => {
-          if (child !== el.welcomeNotice) child.remove();
-        });
-        el.welcomeNotice.classList.remove('hidden');
+        if (state.client && state.activeRoomId) {
+          try {
+            await state.client.from(TABLE_NAME).delete().eq('room_id', state.activeRoomId);
+          } catch (e) {}
+        }
+        clearMessagesUI();
         showToast('Chat cleared');
       });
 
@@ -1592,8 +1998,12 @@
 
       el.messageInput.addEventListener('input', () => {
         autoResizeTextarea();
-        if (state.connections.size > 0 && !state.typingTimeout) {
-          broadcastPayload({ type: 'typing' });
+        if (state.channel && !state.typingTimeout) {
+          state.channel.send({
+            type: 'broadcast',
+            event: 'typing',
+            payload: { senderId: state.senderId, name: state.deviceName }
+          });
           state.typingTimeout = setTimeout(() => { state.typingTimeout = null; }, 1200);
         }
       });
@@ -1607,7 +2017,6 @@
 
       el.sendBtn.addEventListener('click', sendMessage);
 
-      // Paste screenshots / files from clipboard
       window.addEventListener('paste', (e) => {
         const items = e.clipboardData && e.clipboardData.items;
         if (!items) return;
@@ -1624,7 +2033,6 @@
         }
       });
 
-      // Drag & Drop anywhere on window
       let dragCounter = 0;
       window.addEventListener('dragenter', (e) => {
         e.preventDefault();
@@ -1656,9 +2064,21 @@
         if (e.target === el.lightboxModal) closeLightbox();
       });
 
-      // Init on Load
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.client && state.activeRoomId) {
+          pollNewMessages();
+          reconcileP2PConnections();
+        }
+      });
+
       function bootstrap() {
         injectPwaManifest();
+
+        state.senderId = storageGet('qdrop_sender_id', '');
+        if (!state.senderId) {
+          state.senderId = 'dev_' + Date.now().toString(36) + '_' + generateCode(6);
+          storageSet('qdrop_sender_id', state.senderId);
+        }
 
         state.deviceName = storageGet('qdrop_name', detectDefaultDeviceName());
         el.deviceNameInput.value = state.deviceName;
@@ -1670,12 +2090,13 @@
         applyTheme(savedDark);
 
         const params = new URLSearchParams(window.location.search);
+        const urlJoin = (params.get('join') || '').trim().toUpperCase();
         const urlRoom = (params.get('room') || '').trim();
         const urlPin = (params.get('pin') || '').trim();
         const savedRoom = storageGet('qdrop_room_name', '');
         const savedPin = storageGet('qdrop_room_pin', '');
 
-        if ((params.get('join') || urlRoom) && window.innerWidth < 768) {
+        if ((urlJoin || urlRoom) && window.innerWidth < 768) {
           el.sidebar.classList.add('-translate-x-full');
         }
 
@@ -1683,12 +2104,17 @@
 
         if (urlRoom) {
           enterPersonalRoom(urlRoom, urlPin);
-        } else if (savedRoom) {
-          el.roomNameInput.value = savedRoom;
-          el.roomPinInput.value = savedPin;
-          initPeer(state.myCode);
+        } else if (urlJoin) {
+          state.myCode = urlJoin;
+          storageSet('qdrop_code', urlJoin);
+          try { window.history.replaceState({}, '', window.location.pathname); } catch (e) {}
+          joinRoomChannel('CODE-' + urlJoin, urlJoin);
         } else {
-          initPeer(state.myCode);
+          if (savedRoom) {
+            el.roomNameInput.value = savedRoom;
+            el.roomPinInput.value = savedPin;
+          }
+          joinRoomChannel('CODE-' + state.myCode, state.myCode);
         }
       }
 
