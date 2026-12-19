@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>QuickDrop — Instant Laptop &amp; Phone Messenger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            wa: {
+              teal: '#008069',
+              tealDark: '#006855',
+              green: '#00a884',
+              outLight: '#d9fdd3',
+              outDark: '#005c4b',
+              bgLight: '#efeae2',
+              bgDark: '#0b141a',
+              panelDark: '#111b21',
+              headerDark: '#202c33',
+              inputDark: '#2a3942'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; }
+    .chat-wallpaper {
+      background-color: #efeae2;
+      background-image: radial-gradient(rgba(11, 20, 26, 0.055) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .dark .chat-wallpaper {
+      background-color: #0b141a;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .bubble-out {
+      border-radius: 12px 2px 12px 12px;
+      box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.08);
+    }
+    .bubble-in {
+      border-radius: 2px 12px 12px 12px;
+      box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.08);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(134, 150, 160, 0.35); border-radius: 3px; }
+    #qrContainer img, #qrContainer canvas { margin: 0 auto; border-radius: 8px; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-anim { animation: fadeSlideUp 0.18s ease-out; }
+  </style>
+</head>
+<body class="bg-white dark:bg-wa-bgDark text-slate-900 dark:text-slate-100 h-full w-full flex flex-col">
+
+  <!-- Main App Shell -->
+  <div class="flex h-full w-full overflow-hidden relative">
+
+    <!-- Left Sidebar (Pairing & Devices) -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-full sm:w-80 lg:w-96 bg-white dark:bg-wa-panelDark border-r border-slate-200 dark:border-slate-800 flex flex-col transition-transform duration-200 ease-out md:static md:translate-x-0">
+      <!-- Sidebar Header -->
+      <div class="h-16 px-4 bg-wa-teal dark:bg-wa-headerDark text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+            <i data-lucide="send" class="w-5 h-5 text-white"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-semibold text-base leading-tight truncate">QuickDrop</h1>
+            <p class="text-[11px] text-emerald-100/90 dark:text-slate-300 truncate">Laptop ↔ Phone P2P</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="deployHelpBtn" type="button" title="GitHub Pages Setup" class="p-2 rounded-full hover:bg-white/15 transition-colors">
+            <i data-lucide="github" class="w-4 h-4"></i>
+          </button>
+          <button id="themeToggleBtn" type="button" title="Toggle Dark Mode" class="p-2 rounded-full hover:bg-white/15 transition-colors">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+          <button id="closeSidebarBtn" type="button" title="Go to Chat" class="p-2 rounded-full hover:bg-white/15 transition-colors md:hidden">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sidebar Body -->
+      <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
+
+        <!-- Device Identity & Network Status -->
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-wa-headerDark/60 border border-slate-200/80 dark:border-slate-700/70">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">This Device</span>
+            <span id="peerStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              Connecting...
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="deviceNameInput" type="text" maxlength="24" class="flex-1 text-sm font-medium bg-white dark:bg-wa-inputDark border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-wa-green/40" aria-label="Device Name" />
+            <button id="reconnectPeerBtn" type="button" title="Refresh Connection" class="p-2 rounded-lg bg-white dark:bg-wa-inputDark border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- QR Code & Room Code Card -->
+        <div class="p-4 rounded-xl bg-white dark:bg-wa-headerDark/40 border border-slate-200 dark:border-slate-700/80 text-center space-y-3">
+          <div class="flex items-center justify-between text-left">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Scan to Connect</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Open camera on phone or share code</p>
+            </div>
+            <button id="newCodeBtn" type="button" title="Generate New Code" class="text-xs font-medium text-wa-teal dark:text-wa-green hover:underline">New code</button>
+          </div>
+
+          <div class="flex justify-center py-2">
+            <div class="p-3 bg-white rounded-xl border border-slate-200 shadow-sm inline-block">
+              <div id="qrContainer" class="w-[152px] h-[152px] flex items-center justify-center"></div>
+            </div>
+          </div>
+
+          <!-- Room Code Pill -->
+          <div class="flex items-center justify-between gap-2 bg-slate-100 dark:bg-wa-inputDark rounded-lg px-3 py-2">
+            <div class="text-left">
+              <span class="block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium">Your Pairing Code</span>
+              <span id="myCodeDisplay" class="font-mono text-lg font-bold tracking-widest text-slate-900 dark:text-white">------</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="copyCodeBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                Code
+              </button>
+              <button id="copyLinkBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md bg-wa-teal text-white hover:bg-wa-tealDark transition-colors">
+                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                Link
+              </button>
+            </div>
+          </div>
+          <p id="localUrlNotice" class="hidden text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/25 rounded-lg px-2.5 py-1.5 text-left">
+            Host this file on GitHub Pages so the QR code opens your live page automatically on your phone.
+          </p>
+        </div>
+
+        <!-- Connect to Another Device Form -->
+        <form id="connectForm" class="p-4 rounded-xl bg-slate-50 dark:bg-wa-headerDark/60 border border-slate-200/80 dark:border-slate-700/70 space-y-2.5">
+          <label for="remoteCodeInput" class="block text-sm font-semibold text-slate-800 dark:text-slate-100">Connect to Another Device</label>
+          <div class="flex gap-2">
+            <input id="remoteCodeInput" type="text" maxlength="10" placeholder="Enter 6-digit code" autocomplete="off" class="flex-1 uppercase font-mono tracking-widest text-sm bg-white dark:bg-wa-inputDark border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-wa-green/50" />
+            <button id="connectBtn" type="submit" class="px-4 py-2 rounded-lg bg-wa-green hover:bg-wa-teal text-white text-sm font-semibold transition-colors shrink-0">
+              Connect
+            </button>
+          </div>
+        </form>
+
+        <!-- Connected Devices List -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Connected Devices</span>
+            <span id="connectedCount" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0</span>
+          </div>
+          <div id="peersList" class="space-y-2">
+            <div class="text-xs text-slate-500 dark:text-slate-400 text-center py-4 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+              No devices paired yet. Scan the QR code or enter a pairing code above.
+            </div>
+          </div>
+        </div>
+
+        <!-- Solo Preview / Demo Toggle -->
+        <div class="pt-1">
+          <button id="demoModeBtn" type="button" class="w-full py-2.5 px-3 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40 text-wa-teal dark:text-wa-green text-xs font-semibold flex items-center justify-center gap-2 transition-colors">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+            <span id="demoModeBtnText">Try Demo Mode (Test Without 2nd Device)</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Main Chat Workspace -->
+    <main class="flex-1 flex flex-col min-w-0 h-full relative">
+
+      <!-- Chat Top Bar -->
+      <header class="h-16 px-3 sm:px-5 bg-slate-50 dark:bg-wa-headerDark border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0 z-10">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="openSidebarBtn" type="button" title="Pair Device" class="md:hidden p-2 -ml-1 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200">
+            <i data-lucide="qr-code" class="w-5 h-5"></i>
+          </button>
+          <div id="chatAvatar" class="w-10 h-10 rounded-full bg-wa-teal/15 dark:bg-wa-green/20 text-wa-teal dark:text-wa-green flex items-center justify-center shrink-0">
+            <i data-lucide="laptop-minimal" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 id="chatTitle" class="font-semibold text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate">Waiting for device...</h2>
+            <p id="chatSubtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">Pair your phone or laptop to send messages &amp; files</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="soundToggleBtn" type="button" title="Toggle Notification Sound" class="p-2 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+          <button id="clearChatBtn" type="button" title="Clear Chat" class="p-2 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Drag & Drop Overlay -->
+      <div id="dropOverlay" class="hidden absolute inset-0 z-40 bg-wa-teal/90 backdrop-blur-sm flex flex-col items-center justify-center text-white p-6 pointer-events-none">
+        <div class="w-20 h-20 rounded-2xl border-2 border-dashed border-white/80 flex items-center justify-center mb-4">
+          <i data-lucide="upload-cloud" class="w-10 h-10"></i>
+        </div>
+        <p class="text-xl font-semibold">Drop files to send instantly</p>
+        <p class="text-sm text-emerald-100 mt-1">Photos, PDFs, videos, or any document</p>
+      </div>
+
+      <!-- Messages Stream -->
+      <section id="messagesContainer" class="flex-1 overflow-y-auto custom-scroll chat-wallpaper px-3 sm:px-6 lg:px-12 py-4 space-y-2.5">
+        <!-- Empty / Welcome Pill -->
+        <div id="welcomeNotice" class="max-w-md mx-auto my-6 text-center space-y-3">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 dark:bg-wa-headerDark/90 text-xs font-medium text-slate-600 dark:text-slate-300 shadow-sm">
+            <i data-lucide="lock" class="w-3.5 h-3.5 text-wa-teal dark:text-wa-green"></i>
+            Direct Peer-to-Peer Transfer — No Cloud Storage
+          </div>
+          <div class="bg-white/95 dark:bg-wa-headerDark/95 rounded-2xl p-4 shadow-sm border border-slate-200/60 dark:border-slate-700/60 text-left space-y-2">
+            <p class="text-xs font-semibold text-slate-800 dark:text-slate-100">Quick Start:</p>
+            <ol class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-decimal list-inside">
+              <li>Open this page on your laptop and your phone.</li>
+              <li>Scan the <strong>QR code</strong> or type the <strong>6-character code</strong>.</li>
+              <li>Send text, paste screenshots (<kbd class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-700 font-mono text-[10px]">Ctrl+V</kbd>), or drop files.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- Typing Indicator -->
+      <div id="typingBanner" class="hidden px-4 sm:px-6 py-1 bg-wa-bgLight dark:bg-wa-bgDark text-xs text-wa-teal dark:text-wa-green font-medium">
+        <span id="typingText">Device is typing...</span>
+      </div>
+
+      <!-- Composer Bar -->
+      <footer class="px-2 sm:px-4 py-2.5 bg-slate-100 dark:bg-wa-headerDark border-t border-slate-200 dark:border-slate-800 shrink-0">
+        <div class="max-w-4xl mx-auto flex items-end gap-2">
+          <!-- File Inputs (Hidden) -->
+          <input id="fileInput" type="file" multiple class="hidden" />
+          <input id="mediaInput" type="file" accept="image/*,video/*" multiple class="hidden" />
+
+          <!-- Attach Document Button -->
+          <button id="attachFileBtn" type="button" title="Send Files (Any Type)" class="p-2.5 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0">
+            <i data-lucide="paperclip" class="w-5 h-5"></i>
+          </button>
+
+          <!-- Attach Photo/Video Button -->
+          <button id="attachMediaBtn" type="button" title="Send Photos or Videos" class="p-2.5 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0">
+            <i data-lucide="image" class="w-5 h-5"></i>
+          </button>
+
+          <!-- Message Input -->
+          <div class="flex-1 bg-white dark:bg-wa-inputDark rounded-2xl border border-slate-200 dark:border-slate-700 px-3.5 py-2 flex items-center">
+            <textarea id="messageInput" rows="1" placeholder="Type a message or paste a screenshot..." class="w-full resize-none bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none max-h-32 leading-5"></textarea>
+          </div>
+
+          <!-- Send Button -->
+          <button id="sendBtn" type="button" title="Send Message" class="w-10 h-10 rounded-full bg-wa-green hover:bg-wa-teal text-white flex items-center justify-center shadow-sm transition-colors shrink-0">
+            <i data-lucide="send-horizontal" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Image Lightbox Modal -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-4xl flex items-center justify-between text-white mb-3">
+      <span id="lightboxTitle" class="text-sm font-medium truncate">Image Preview</span>
+      <div class="flex items-center gap-2">
+        <a id="lightboxDownload" href="#" download class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-wa-green hover:bg-wa-teal text-xs font-semibold text-white">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          Download
+        </a>
+        <button id="closeLightboxBtn" type="button" class="p-2 rounded-full hover:bg-white/15">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+    <img id="lightboxImg" src="" alt="Preview" class="max-w-full max-h-[82vh] rounded-lg object-contain" />
+  </div>
+
+  <!-- Clear Chat Confirm Modal -->
+  <div id="clearModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-wa-headerDark rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4">
+      <h3 class="text-base font-semibold text-slate-900 dark:text-white">Clear conversation?</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300">This removes all messages and received file previews from this screen. Connected devices stay paired.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelClearBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">Cancel</button>
+        <button id="confirmClearBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GitHub Pages Setup Modal -->
+  <div id="deployModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-wa-headerDark rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="github" class="w-5 h-5 text-wa-teal dark:text-wa-green"></i>
+          Host Free on GitHub Pages
+        </h3>
+        <button id="closeDeployModalBtn" type="button" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <ol class="text-sm text-slate-600 dark:text-slate-300 space-y-2.5 list-decimal list-inside">
+        <li>Create a new public repository on GitHub (e.g., <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs">quickdrop</code>).</li>
+        <li>Upload this single file renamed to <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs">index.html</code>.</li>
+        <li>Go to <strong>Settings → Pages</strong>, select <strong>Deploy from a branch</strong> (<code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs">main</code> / <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs">/root</code>), and click <strong>Save</strong>.</li>
+        <li>Open your live URL (<code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs">https://username.github.io/quickdrop/</code>) on laptop &amp; phone!</li>
+      </ol>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Uses encrypted WebRTC DataChannels — files travel directly between your devices without being stored on any server.</p>
+      <div class="flex justify-end">
+        <button id="okDeployModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-wa-teal hover:bg-wa-tealDark text-white">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg transition-opacity"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const PEER_PREFIX = 'qdrop-v1-';
+      const CHUNK_SIZE = 64 * 1024; // 64 KB chunks for stable WebRTC transfers
+
+      const state = {
+        myCode: '',
+        deviceName: '',
+        peer: null,
+        connections: new Map(), // peerId -> { conn, name, code }
+        incomingFiles: new Map(), // fileId -> { meta, chunks, receivedBytes, bubbleEl }
+        messages: [],
+        demoMode: false,
+        soundEnabled: true,
+        darkMode: false,
+        typingTimeout: null,
+        remoteTypingTimeout: null,
+        audioCtx: null
+      };
+
+      // DOM elements
+      const el = {
+        sidebar: document.getElementById('sidebar'),
+        openSidebarBtn: document.getElementById('openSidebarBtn'),
+        closeSidebarBtn: document.getElementById('closeSidebarBtn'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        deployHelpBtn: document.getElementById('deployHelpBtn'),
+        deployModal: document.getElementById('deployModal'),
+        closeDeployModalBtn: document.getElementById('closeDeployModalBtn'),
+        okDeployModalBtn: document.getElementById('okDeployModalBtn'),
+        peerStatusBadge: document.getElementById('peerStatusBadge'),
+        deviceNameInput: document.getElementById('deviceNameInput'),
+        reconnectPeerBtn: document.getElementById('reconnectPeerBtn'),
+        newCodeBtn: document.getElementById('newCodeBtn'),
+        qrContainer: document.getElementById('qrContainer'),
+        myCodeDisplay: document.getElementById('myCodeDisplay'),
+        copyCodeBtn: document.getElementById('copyCodeBtn'),
+        copyLinkBtn: document.getElementById('copyLinkBtn'),
+        localUrlNotice: document.getElementById('localUrlNotice'),
+        connectForm: document.getElementById('connectForm'),
+        remoteCodeInput: document.getElementById('remoteCodeInput'),
+        connectBtn: document.getElementById('connectBtn'),
+        connectedCount: document.getElementById('connectedCount'),
+        peersList: document.getElementById('peersList'),
+        demoModeBtn: document.getElementById('demoModeBtn'),
+        demoModeBtnText: document.getElementById('demoModeBtnText'),
+        chatTitle: document.getElementById('chatTitle'),
+        chatSubtitle: document.getElementById('chatSubtitle'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        clearChatBtn: document.getElementById('clearChatBtn'),
+        clearModal: document.getElementById('clearModal'),
+        cancelClearBtn: document.getElementById('cancelClearBtn'),
+        confirmClearBtn: document.getElementById('confirmClearBtn'),
+        dropOverlay: document.getElementById('dropOverlay'),
+        messagesContainer: document.getElementById('messagesContainer'),
+        welcomeNotice: document.getElementById('welcomeNotice'),
+        typingBanner: document.getElementById('typingBanner'),
+        typingText: document.getElementById('typingText'),
+        fileInput: document.getElementById('fileInput'),
+        mediaInput: document.getElementById('mediaInput'),
+        attachFileBtn: document.getElementById('attachFileBtn'),
+        attachMediaBtn: document.getElementById('attachMediaBtn'),
+        messageInput: document.getElementById('messageInput'),
+        sendBtn: document.getElementById('sendBtn'),
+        lightboxModal: document.getElementById('lightboxModal'),
+        lightboxImg: document.getElementById('lightboxImg'),
+        lightboxTitle: document.getElementById('lightboxTitle'),
+        lightboxDownload: document.getElementById('lightboxDownload'),
+        closeLightboxBtn: document.getElementById('closeLightboxBtn'),
+        toast: document.getElementById('toast')
+      };
+
+      // Safe localStorage helpers
+      function storageGet(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+      function storageSet(key, val) {
+        try {
+          window.localStorage.setItem(key, val);
+        } catch (e) { /* ignore sandbox storage restrictions */ }
+      }
+
+      // Utility helpers
+      function generateCode(len = 6) {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < len; i++) {
+          out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return out;
+      }
+
+      function detectDefaultDeviceName() {
+        const ua = navigator.userAgent || '';
+        if (/iPhone/i.test(ua)) return 'iPhone';
+        if (/iPad/i.test(ua)) return 'iPad';
+        if (/Android/i.test(ua)) return 'Android Phone';
+        if (/Macintosh|Mac OS X/i.test(ua)) return 'MacBook / Mac';
+        if (/Windows/i.test(ua)) return 'Windows PC';
+        if (/Linux/i.test(ua)) return 'Linux Laptop';
+        return 'My Device';
+      }
+
+      function formatTime(date) {
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes < 0) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB'];
+        let i = 0;
+        let val = bytes;
+        while (val >= 1024 && i < units.length - 1) {
+          val /= 1024;
+          i++;
+        }
+        return (i === 0 ? val : val.toFixed(1)) + ' ' + units[i];
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function linkify(text) {
+        const safe = escapeHtml(text);
+        return safe.replace(
+          /(https?:\/\/[^\s<]+)/g,
+          '<a href="$1" target="_blank" rel="noopener noreferrer" class="underline text-sky-700 dark:text-sky-300 break-all">$1</a>'
+        );
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.add('hidden');
+        }, 2400);
+      }
+
+      function copyToClipboard(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(label || 'Copied!');
+          }).catch(() => fallbackCopy(text, label));
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(label || 'Copied!');
+        } catch (e) {
+          showToast('Copy failed');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Subtle Web Audio chime
+      function playChime(type) {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!state.audioCtx) state.audioCtx = new AudioCtx();
+          if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+
+          const osc = state.audioCtx.createOscillator();
+          const gain = state.audioCtx.createGain();
+          osc.type = 'sine';
+          const now = state.audioCtx.currentTime;
+          if (type === 'in') {
+            osc.frequency.setValueAtTime(660, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+          } else {
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(620, now + 0.06);
+          }
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(state.audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } catch (e) { /* ignore audio errors */ }
+      }
+
+      // Shareable URL & QR Code
+      function getJoinUrl() {
+        const isWebUrl = /^https?:\/\//i.test(window.location.href);
+        if (isWebUrl) {
+          const base = window.location.origin + window.location.pathname;
+          return base + '?join=' + encodeURIComponent(state.myCode);
+        }
+        return state.myCode;
+      }
+
+      function renderQRCode() {
+        el.myCodeDisplay.textContent = state.myCode;
+        el.qrContainer.innerHTML = '';
+        const isWebUrl = /^https?:\/\//i.test(window.location.href);
+        el.localUrlNotice.classList.toggle('hidden', isWebUrl);
+        const qrValue = getJoinUrl();
+        try {
+          if (typeof QRCode !== 'undefined') {
+            new QRCode(el.qrContainer, {
+              text: qrValue,
+              width: 152,
+              height: 152,
+              colorDark: '#0f172a',
+              colorLight: '#ffffff',
+              correctLevel: QRCode.CorrectLevel.M
+            });
+          } else {
+            el.qrContainer.innerHTML = '<div class="text-xs text-slate-400 p-4">QR unavailable offline</div>';
+          }
+        } catch (e) {
+          el.qrContainer.innerHTML = '<div class="text-xs text-slate-400 p-4">Code: ' + escapeHtml(state.myCode) + '</div>';
+        }
+      }
+
+      // Status Badge
+      function setPeerStatus(status, text) {
+        const styles = {
+          ready: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+          connecting: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+          error: 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
+        };
+        const dots = {
+          ready: 'bg-emerald-500',
+          connecting: 'bg-amber-500',
+          error: 'bg-rose-500'
+        };
+        el.peerStatusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ' + (styles[status] || styles.connecting);
+        el.peerStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (dots[status] || dots.connecting) + '"></span>' + escapeHtml(text);
+      }
+
+      // Render Connected Devices & Chat Header
+      function updateConnectedUI() {
+        const count = state.connections.size;
+        el.connectedCount.textContent = String(count);
+
+        if (state.demoMode && count === 0) {
+          el.chatTitle.textContent = 'Demo Phone (Simulated)';
+          el.chatSubtitle.textContent = 'Local test mode — messages & files echo back here';
+          el.peersList.innerHTML =
+            '<div class="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">' +
+              '<div class="flex items-center gap-2.5 min-w-0">' +
+                '<div class="w-8 h-8 rounded-full bg-wa-green text-white flex items-center justify-center shrink-0"><i data-lucide="smartphone" class="w-4 h-4"></i></div>' +
+                '<div class="min-w-0"><p class="text-xs font-semibold truncate">Demo Phone</p><p class="text-[11px] text-emerald-700 dark:text-emerald-300">Simulated Peer</p></div>' +
+              '</div>' +
+              '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>' +
+            '</div>';
+          lucide.createIcons();
+          return;
+        }
+
+        if (count === 0) {
+          el.chatTitle.textContent = 'Waiting for device...';
+          el.chatSubtitle.textContent = 'Scan QR code or enter pairing code to connect';
+          el.peersList.innerHTML =
+            '<div class="text-xs text-slate-500 dark:text-slate-400 text-center py-4 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">' +
+              'No devices paired yet. Scan the QR code or enter a pairing code above.' +
+            '</div>';
+          return;
+        }
+
+        const entries = Array.from(state.connections.values());
+        if (count === 1) {
+          el.chatTitle.textContent = entries[0].name;
+          el.chatSubtitle.textContent = 'Connected • Direct P2P (' + entries[0].code + ')';
+        } else {
+          el.chatTitle.textContent = count + ' Devices Connected';
+          el.chatSubtitle.textContent = entries.map(e => e.name).join(', ');
+        }
+
+        el.peersList.innerHTML = entries.map(item =>
+          '<div class="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-wa-headerDark border border-slate-200 dark:border-slate-700">' +
+            '<div class="flex items-center gap-2.5 min-w-0">' +
+              '<div class="w-8 h-8 rounded-full bg-wa-teal/15 text-wa-teal dark:text-wa-green flex items-center justify-center shrink-0">' +
+                '<i data-lucide="smartphone" class="w-4 h-4"></i>' +
+              '</div>' +
+              '<div class="min-w-0">' +
+                '<p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">' + escapeHtml(item.name) + '</p>' +
+                '<p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-mono">' + escapeHtml(item.code) + ' • Online</p>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" data-disconnect-id="' + escapeHtml(item.conn.peer) + '" title="Disconnect" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">' +
+              '<i data-lucide="unplug" class="w-4 h-4"></i>' +
+            '</button>' +
+          '</div>'
+        ).join('');
+        lucide.createIcons();
+      }
+
+      // PeerJS Initialization
+      function initPeer(customCode) {
+        if (state.peer) {
+          try { state.peer.destroy(); } catch (e) {}
+          state.peer = null;
+        }
+        state.connections.clear();
+        updateConnectedUI();
+
+        state.myCode = (customCode || state.myCode || generateCode(6)).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        storageSet('qdrop_code', state.myCode);
+        renderQRCode();
+        setPeerStatus('connecting', 'Connecting...');
+
+        if (typeof Peer === 'undefined') {
+          setPeerStatus('error', 'Offline');
+          return;
+        }
+
+        try {
+          const peer = new Peer(PEER_PREFIX + state.myCode, {
+            debug: 0,
+            config: {
+              iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' }
+              ]
+            }
+          });
+          state.peer = peer;
+
+          peer.on('open', () => {
+            setPeerStatus('ready', 'Ready');
+            // Auto-join if ?join=CODE is in URL
+            const params = new URLSearchParams(window.location.search);
+            const joinCode = (params.get('join') || '').trim().toUpperCase();
+            if (joinCode && joinCode !== state.myCode) {
+              el.remoteCodeInput.value = joinCode;
+              connectToCode(joinCode);
+              // Clean URL parameter without reload
+              try {
+                window.history.replaceState({}, '', window.location.pathname);
+              } catch (e) {}
+            }
+          });
+
+          peer.on('connection', (conn) => {
+            setupConnection(conn);
+          });
+
+          peer.on('disconnected', () => {
+            setPeerStatus('error', 'Disconnected');
+          });
+
+          peer.on('error', (err) => {
+            if (err && err.type === 'unavailable-id') {
+              initPeer(generateCode(6));
+              return;
+            }
+            if (err && err.type === 'peer-unavailable') {
+              showToast('Device not found. Check the code and make sure it is open.');
+              return;
+            }
+            setPeerStatus('error', 'Network error');
+          });
+        } catch (e) {
+          setPeerStatus('error', 'Unavailable');
+        }
+      }
+
+      function connectToCode(rawCode) {
+        const clean = rawCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!clean || clean.length < 4) {
+          showToast('Enter a valid pairing code');
+          return;
+        }
+        if (clean === state.myCode) {
+          showToast('That is this device\'s own code');
+          return;
+        }
+        if (!state.peer || state.peer.disconnected) {
+          showToast('Not connected to signaling server yet');
+          return;
+        }
+
+        const targetPeerId = PEER_PREFIX + clean;
+        if (state.connections.has(targetPeerId)) {
+          showToast('Already connected to ' + clean);
+          return;
+        }
+
+        showToast('Connecting to ' + clean + '...');
+        try {
+          const conn = state.peer.connect(targetPeerId, { reliable: true });
+          setupConnection(conn, clean);
+        } catch (e) {
+          showToast('Could not connect');
+        }
+      }
+
+      function setupConnection(conn, expectedCode) {
+        const remoteCode = expectedCode || conn.peer.replace(PEER_PREFIX, '');
+
+        conn.on('open', () => {
+          if (state.demoMode) {
+            state.demoMode = false;
+            el.demoModeBtnText.textContent = 'Try Demo Mode (Test Without 2nd Device)';
+          }
+          state.connections.set(conn.peer, {
+            conn,
+            name: 'Device ' + remoteCode,
+            code: remoteCode
+          });
+          conn.send({
+            type: 'hello',
+            name: state.deviceName,
+            code: state.myCode
+          });
+          updateConnectedUI();
+          addSystemMessage('Connected to device (' + remoteCode + ')');
+          playChime('in');
+          closeSidebarMobile();
+          el.remoteCodeInput.value = '';
+        });
+
+        conn.on('data', (data) => {
+          handleIncomingData(conn, data);
+        });
+
+        conn.on('close', () => {
+          const info = state.connections.get(conn.peer);
+          if (info) {
+            state.connections.delete(conn.peer);
+            updateConnectedUI();
+            addSystemMessage(info.name + ' disconnected');
+          }
+        });
+
+        conn.on('error', () => {
+          showToast('Connection error with ' + remoteCode);
+        });
+      }
+
+      function handleIncomingData(conn, data) {
+        if (!data || typeof data !== 'object') return;
+        const info = state.connections.get(conn.peer);
+
+        switch (data.type) {
+          case 'hello':
+            if (info) {
+              info.name = data.name || info.name;
+              info.code = data.code || info.code;
+              updateConnectedUI();
+            }
+            break;
+
+          case 'typing':
+            showRemoteTyping((info ? info.name : 'Device') + ' is typing...');
+            break;
+
+          case 'text':
+            hideRemoteTyping();
+            renderTextBubble({
+              direction: 'in',
+              sender: data.sender || (info ? info.name : 'Device'),
+              text: data.text || '',
+              time: new Date()
+            });
+            playChime('in');
+            break;
+
+          case 'file-start': {
+            hideRemoteTyping();
+            const bubble = renderFileBubble({
+              id: data.fileId,
+              direction: 'in',
+              sender: data.sender || (info ? info.name : 'Device'),
+              name: data.name || 'file',
+              size: data.size || 0,
+              mime: data.mime || 'application/octet-stream',
+              time: new Date(),
+              progress: 0,
+              url: null
+            });
+            state.incomingFiles.set(data.fileId, {
+              meta: data,
+              chunks: new Array(data.totalChunks),
+              receivedCount: 0,
+              receivedBytes: 0,
+              bubbleEl: bubble
+            });
+            break;
+          }
+
+          case 'file-chunk': {
+            const transfer = state.incomingFiles.get(data.fileId);
+            if (!transfer) return;
+            transfer.chunks[data.index] = data.chunk;
+            transfer.receivedCount++;
+            transfer.receivedBytes += (data.chunk && data.chunk.byteLength) ? data.chunk.byteLength : 0;
+            const pct = transfer.meta.totalChunks > 0
+              ? Math.min(100, Math.round((transfer.receivedCount / transfer.meta.totalChunks) * 100))
+              : 100;
+            updateFileProgress(transfer.bubbleEl, pct);
+            break;
+          }
+
+          case 'file-end': {
+            const transfer = state.incomingFiles.get(data.fileId);
+            if (!transfer) return;
+            const blob = new Blob(transfer.chunks, { type: transfer.meta.mime || 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            finalizeFileBubble(transfer.bubbleEl, {
+              name: transfer.meta.name,
+              size: transfer.meta.size,
+              mime: transfer.meta.mime,
+              url
+            });
+            state.incomingFiles.delete(data.fileId);
+            playChime('in');
+            break;
+          }
+        }
+      }
+
+      // Typing indicator
+      function showRemoteTyping(text) {
+        el.typingText.textContent = text;
+        el.typingBanner.classList.remove('hidden');
+        clearTimeout(state.remoteTypingTimeout);
+        state.remoteTypingTimeout = setTimeout(hideRemoteTyping, 2200);
+      }
+      function hideRemoteTyping() {
+        el.typingBanner.classList.add('hidden');
+      }
+
+      function broadcastPayload(payload) {
+        state.connections.forEach(({ conn }) => {
+          if (conn && conn.open) {
+            try { conn.send(payload); } catch (e) {}
+          }
+        });
+      }
+
+      // Send Text Message
+      function sendMessage() {
+        const text = el.messageInput.value.trim();
+        if (!text) return;
+
+        if (state.connections.size === 0 && !state.demoMode) {
+          showToast('Connect a device first (or tap Try Demo Mode)');
+          return;
+        }
+
+        renderTextBubble({
+          direction: 'out',
+          sender: state.deviceName,
+          text,
+          time: new Date()
+        });
+        playChime('out');
+
+        el.messageInput.value = '';
+        autoResizeTextarea();
+
+        if (state.connections.size > 0) {
+          broadcastPayload({
+            type: 'text',
+            sender: state.deviceName,
+            text
+          });
+        } else if (state.demoMode) {
+          showRemoteTyping('Demo Phone is typing...');
+          setTimeout(() => {
+            hideRemoteTyping();
+            renderTextBubble({
+              direction: 'in',
+              sender: 'Demo Phone',
+              text: 'Received on phone: "' + text + '"',
+              time: new Date()
+            });
+            playChime('in');
+          }, 650);
+        }
+      }
+
+      // Send Files with 64KB Chunking
+      async function sendFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+
+        if (state.connections.size === 0 && !state.demoMode) {
+          showToast('Connect a device first (or tap Try Demo Mode)');
+          return;
+        }
+
+        for (const file of files) {
+          const fileId = 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+          const localUrl = URL.createObjectURL(file);
+
+          const bubbleEl = renderFileBubble({
+            id: fileId,
+            direction: 'out',
+            sender: state.deviceName,
+            name: file.name,
+            size: file.size,
+            mime: file.type || 'application/octet-stream',
+            time: new Date(),
+            progress: 0,
+            url: localUrl
+          });
+
+          if (state.connections.size > 0) {
+            const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+            broadcastPayload({
+              type: 'file-start',
+              fileId,
+              sender: state.deviceName,
+              name: file.name,
+              size: file.size,
+              mime: file.type || 'application/octet-stream',
+              totalChunks
+            });
+
+            let offset = 0;
+            let index = 0;
+            while (offset < file.size || (file.size === 0 && index === 0)) {
+              const slice = file.slice(offset, offset + CHUNK_SIZE);
+              const buffer = await slice.arrayBuffer();
+
+              // Simple backpressure check on WebRTC data channels
+              await waitForBufferDrain();
+
+              broadcastPayload({
+                type: 'file-chunk',
+                fileId,
+                index,
+                chunk: buffer
+              });
+
+              offset += CHUNK_SIZE;
+              index++;
+              const pct = Math.min(100, Math.round((index / totalChunks) * 100));
+              updateFileProgress(bubbleEl, pct);
+            }
+
+            broadcastPayload({ type: 'file-end', fileId });
+            finalizeFileBubble(bubbleEl, {
+              name: file.name,
+              size: file.size,
+              mime: file.type || 'application/octet-stream',
+              url: localUrl
+            });
+            playChime('out');
+          } else if (state.demoMode) {
+            // Simulate fast chunked progress in demo mode
+            for (let p = 25; p <= 100; p += 25) {
+              await new Promise(r => setTimeout(r, 90));
+              updateFileProgress(bubbleEl, p);
+            }
+            finalizeFileBubble(bubbleEl, {
+              name: file.name,
+              size: file.size,
+              mime: file.type || 'application/octet-stream',
+              url: localUrl
+            });
+            playChime('out');
+          }
+        }
+      }
+
+      function waitForBufferDrain() {
+        return new Promise((resolve) => {
+          const check = () => {
+            let congested = false;
+            state.connections.forEach(({ conn }) => {
+              if (conn && conn.dataChannel && conn.dataChannel.bufferedAmount > 1024 * 1024) {
+                congested = true;
+              }
+            });
+            if (congested) {
+              setTimeout(check, 25);
+            } else {
+              resolve();
+            }
+          };
+          check();
+        });
+      }
+
+      // Render Messages
+      function hideWelcome() {
+        if (el.welcomeNotice) el.welcomeNotice.classList.add('hidden');
+      }
+
+      function scrollToBottom() {
+        el.messagesContainer.scrollTop = el.messagesContainer.scrollHeight;
+      }
+
+      function addSystemMessage(text) {
+        hideWelcome();
+        const div = document.createElement('div');
+        div.className = 'flex justify-center my-2 msg-anim';
+        div.innerHTML =
+          '<span class="px-3 py-1 rounded-full bg-white/85 dark:bg-wa-headerDark/90 text-[11px] font-medium text-slate-600 dark:text-slate-300 shadow-sm">' +
+            escapeHtml(text) +
+          '</span>';
+        el.messagesContainer.appendChild(div);
+        scrollToBottom();
+      }
+
+      function renderTextBubble({ direction, sender, text, time }) {
+        hideWelcome();
+        const isOut = direction === 'out';
+        const row = document.createElement('div');
+        row.className = 'flex ' + (isOut ? 'justify-end' : 'justify-start') + ' msg-anim';
+
+        const bubbleClass = isOut
+          ? 'bubble-out bg-wa-outLight dark:bg-wa-outDark text-slate-900 dark:text-slate-100'
+          : 'bubble-in bg-white dark:bg-wa-headerDark text-slate-900 dark:text-slate-100';
+
+        row.innerHTML =
+          '<div class="group relative max-w-[85%] sm:max-w-[72%] px-3.5 py-2 ' + bubbleClass + '">' +
+            (!isOut ? '<div class="text-[11px] font-semibold text-wa-teal dark:text-wa-green mb-0.5">' + escapeHtml(sender) + '</div>' : '') +
+            '<div class="text-sm whitespace-pre-wrap break-words leading-relaxed">' + linkify(text) + '</div>' +
+            '<div class="flex items-center justify-end gap-1.5 mt-1">' +
+              '<button type="button" class="copy-msg-btn opacity-70 sm:opacity-0 sm:group-hover:opacity-100 text-[11px] text-slate-500 dark:text-slate-300 hover:text-wa-teal dark:hover:text-wa-green transition-opacity inline-flex items-center gap-0.5" title="Copy text">' +
+                '<i data-lucide="copy" class="w-3 h-3"></i>' +
+              '</button>' +
+              '<span class="text-[10px] text-slate-500 dark:text-slate-300/80">' + formatTime(time) + '</span>' +
+              (isOut ? '<i data-lucide="check-check" class="w-3.5 h-3.5 text-sky-500"></i>' : '') +
+            '</div>' +
+          '</div>';
+
+        const copyBtn = row.querySelector('.copy-msg-btn');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', () => copyToClipboard(text, 'Message copied'));
+        }
+
+        el.messagesContainer.appendChild(row);
+        lucide.createIcons({ nodes: [row] });
+        scrollToBottom();
+      }
+
+      function renderFileBubble({ direction, sender, name, size, mime, time, progress }) {
+        hideWelcome();
+        const isOut = direction === 'out';
+        const row = document.createElement('div');
+        row.className = 'flex ' + (isOut ? 'justify-end' : 'justify-start') + ' msg-anim';
+
+        const bubbleClass = isOut
+          ? 'bubble-out bg-wa-outLight dark:bg-wa-outDark text-slate-900 dark:text-slate-100'
+          : 'bubble-in bg-white dark:bg-wa-headerDark text-slate-900 dark:text-slate-100';
+
+        row.innerHTML =
+          '<div class="max-w-[85%] sm:max-w-[340px] w-full p-2.5 ' + bubbleClass + '">' +
+            (!isOut ? '<div class="text-[11px] font-semibold text-wa-teal dark:text-wa-green mb-1 px-1">' + escapeHtml(sender) + '</div>' : '') +
+            '<div class="file-preview-slot mb-1.5 hidden"></div>' +
+            '<div class="flex items-center gap-2.5 p-2 rounded-lg bg-black/5 dark:bg-black/20">' +
+              '<div class="w-10 h-10 rounded-lg bg-wa-teal/15 dark:bg-wa-green/20 text-wa-teal dark:text-wa-green flex items-center justify-center shrink-0">' +
+                '<i data-lucide="' + getFileIcon(mime, name) + '" class="w-5 h-5"></i>' +
+              '</div>' +
+              '<div class="min-w-0 flex-1">' +
+                '<p class="text-xs font-semibold truncate" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</p>' +
+                '<p class="text-[11px] text-slate-500 dark:text-slate-300">' + formatBytes(size) + ' • <span class="file-status-text">' + progress + '%</span></p>' +
+                '<div class="file-progress-wrap mt-1.5 h-1.5 w-full bg-slate-300/70 dark:bg-slate-600 rounded-full overflow-hidden">' +
+                  '<div class="file-progress-bar h-full bg-wa-green transition-all duration-150" style="width:' + progress + '%"></div>' +
+                '</div>' +
+              '</div>' +
+              '<a class="file-download-btn hidden p-2 rounded-full bg-wa-teal hover:bg-wa-tealDark text-white transition-colors shrink-0" title="Download file">' +
+                '<i data-lucide="download" class="w-4 h-4"></i>' +
+              '</a>' +
+            '</div>' +
+            '<div class="flex items-center justify-end gap-1 mt-1 px-0.5">' +
+              '<span class="text-[10px] text-slate-500 dark:text-slate-300/80">' + formatTime(time) + '</span>' +
+              (isOut ? '<i data-lucide="check-check" class="w-3.5 h-3.5 text-sky-500"></i>' : '') +
+            '</div>' +
+          '</div>';
+
+        el.messagesContainer.appendChild(row);
+        lucide.createIcons({ nodes: [row] });
+        scrollToBottom();
+        return row;
+      }
+
+      function updateFileProgress(row, pct) {
+        if (!row) return;
+        const bar = row.querySelector('.file-progress-bar');
+        const txt = row.querySelector('.file-status-text');
+        if (bar) bar.style.width = pct + '%';
+        if (txt) txt.textContent = pct < 100 ? pct + '%' : 'Ready';
+      }
+
+      function finalizeFileBubble(row, { name, mime, url }) {
+        if (!row) return;
+        updateFileProgress(row, 100);
+        const progressWrap = row.querySelector('.file-progress-wrap');
+        if (progressWrap) progressWrap.classList.add('hidden');
+
+        const dl = row.querySelector('.file-download-btn');
+        if (dl) {
+          dl.href = url;
+          dl.download = name;
+          dl.classList.remove('hidden');
+        }
+
+        const slot = row.querySelector('.file-preview-slot');
+        if (slot && mime) {
+          if (mime.startsWith('image/')) {
+            slot.classList.remove('hidden');
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = name;
+            img.className = 'w-full max-h-60 object-cover rounded-lg cursor-pointer hover:opacity-95 transition-opacity';
+            img.addEventListener('click', () => openLightbox(url, name));
+            slot.appendChild(img);
+          } else if (mime.startsWith('video/')) {
+            slot.classList.remove('hidden');
+            const video = document.createElement('video');
+            video.src = url;
+            video.controls = true;
+            video.className = 'w-full max-h-60 rounded-lg bg-black';
+            slot.appendChild(video);
+          } else if (mime.startsWith('audio/')) {
+            slot.classList.remove('hidden');
+            const audio = document.createElement('audio');
+            audio.src = url;
+            audio.controls = true;
+            audio.className = 'w-full';
+            slot.appendChild(audio);
+          }
+        }
+        scrollToBottom();
+      }
+
+      function getFileIcon(mime, name) {
+        if (mime && mime.startsWith('image/')) return 'image';
+        if (mime && mime.startsWith('video/')) return 'film';
+        if (mime && mime.startsWith('audio/')) return 'music';
+        if (/\.pdf$/i.test(name) || mime === 'application/pdf') return 'file-text';
+        if (/\.(zip|rar|7z|tar|gz)$/i.test(name)) return 'file-archive';
+        if (/\.(xls|xlsx|csv)$/i.test(name)) return 'file-spreadsheet';
+        return 'file';
+      }
+
+      // Lightbox
+      function openLightbox(url, title) {
+        el.lightboxImg.src = url;
+        el.lightboxTitle.textContent = title || 'Image';
+        el.lightboxDownload.href = url;
+        el.lightboxDownload.download = title || 'image.png';
+        el.lightboxModal.classList.remove('hidden');
+      }
+      function closeLightbox() {
+        el.lightboxModal.classList.add('hidden');
+        el.lightboxImg.src = '';
+      }
+
+      // Mobile sidebar toggle
+      function openSidebarMobile() {
+        el.sidebar.classList.remove('-translate-x-full');
+      }
+      function closeSidebarMobile() {
+        if (window.innerWidth < 768) {
+          el.sidebar.classList.add('-translate-x-full');
+        }
+      }
+
+      // Auto-resize textarea
+      function autoResizeTextarea() {
+        el.messageInput.style.height = 'auto';
+        el.messageInput.style.height = Math.min(el.messageInput.scrollHeight, 128) + 'px';
+      }
+
+      // Theme toggle
+      function applyTheme(dark) {
+        state.darkMode = dark;
+        document.documentElement.classList.toggle('dark', dark);
+        storageSet('qdrop_dark', dark ? '1' : '0');
+        el.themeToggleBtn.innerHTML = dark
+          ? '<i data-lucide="sun" class="w-4 h-4"></i>'
+          : '<i data-lucide="moon" class="w-4 h-4"></i>';
+        lucide.createIcons({ nodes: [el.themeToggleBtn] });
+      }
+
+      // Event Listeners
+      el.openSidebarBtn.addEventListener('click', openSidebarMobile);
+      el.closeSidebarBtn.addEventListener('click', closeSidebarMobile);
+
+      el.themeToggleBtn.addEventListener('click', () => applyTheme(!state.darkMode));
+
+      el.deployHelpBtn.addEventListener('click', () => el.deployModal.classList.remove('hidden'));
+      el.closeDeployModalBtn.addEventListener('click', () => el.deployModal.classList.add('hidden'));
+      el.okDeployModalBtn.addEventListener('click', () => el.deployModal.classList.add('hidden'));
+
+      el.deviceNameInput.addEventListener('change', () => {
+        const val = el.deviceNameInput.value.trim() || detectDefaultDeviceName();
+        state.deviceName = val;
+        el.deviceNameInput.value = val;
+        storageSet('qdrop_name', val);
+        broadcastPayload({ type: 'hello', name: state.deviceName, code: state.myCode });
+        showToast('Device name updated');
+      });
+
+      el.reconnectPeerBtn.addEventListener('click', () => {
+        initPeer(state.myCode);
+        showToast('Reconnecting...');
+      });
+
+      el.newCodeBtn.addEventListener('click', () => {
+        initPeer(generateCode(6));
+        showToast('Generated new pairing code');
+      });
+
+      el.copyCodeBtn.addEventListener('click', () => {
+        copyToClipboard(state.myCode, 'Pairing code copied: ' + state.myCode);
+      });
+
+      el.copyLinkBtn.addEventListener('click', () => {
+        copyToClipboard(getJoinUrl(), 'Join link copied!');
+      });
+
+      el.connectForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        connectToCode(el.remoteCodeInput.value);
+      });
+
+      el.peersList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-disconnect-id]');
+        if (!btn) return;
+        const peerId = btn.getAttribute('data-disconnect-id');
+        const info = state.connections.get(peerId);
+        if (info && info.conn) {
+          try { info.conn.close(); } catch (err) {}
+        }
+        state.connections.delete(peerId);
+        updateConnectedUI();
+      });
+
+      el.demoModeBtn.addEventListener('click', () => {
+        state.demoMode = !state.demoMode;
+        if (state.demoMode) {
+          el.demoModeBtnText.textContent = 'Exit Demo Mode';
+          addSystemMessage('Demo Mode enabled — test messages & file transfers right here');
+          closeSidebarMobile();
+        } else {
+          el.demoModeBtnText.textContent = 'Try Demo Mode (Test Without 2nd Device)';
+          addSystemMessage('Demo Mode disabled');
+        }
+        updateConnectedUI();
+      });
+
+      el.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        el.soundToggleBtn.innerHTML = state.soundEnabled
+          ? '<i data-lucide="volume-2" class="w-4 h-4"></i>'
+          : '<i data-lucide="volume-x" class="w-4 h-4"></i>';
+        lucide.createIcons({ nodes: [el.soundToggleBtn] });
+        showToast(state.soundEnabled ? 'Sound on' : 'Sound muted');
+      });
+
+      el.clearChatBtn.addEventListener('click', () => el.clearModal.classList.remove('hidden'));
+      el.cancelClearBtn.addEventListener('click', () => el.clearModal.classList.add('hidden'));
+      el.confirmClearBtn.addEventListener('click', () => {
+        el.clearModal.classList.add('hidden');
+        Array.from(el.messagesContainer.children).forEach(child => {
+          if (child !== el.welcomeNotice) child.remove();
+        });
+        el.welcomeNotice.classList.remove('hidden');
+        showToast('Chat cleared');
+      });
+
+      el.attachFileBtn.addEventListener('click', () => el.fileInput.click());
+      el.attachMediaBtn.addEventListener('click', () => el.mediaInput.click());
+
+      el.fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length) {
+          sendFiles(e.target.files);
+          e.target.value = '';
+        }
+      });
+
+      el.mediaInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length) {
+          sendFiles(e.target.files);
+          e.target.value = '';
+        }
+      });
+
+      el.messageInput.addEventListener('input', () => {
+        autoResizeTextarea();
+        if (state.connections.size > 0 && !state.typingTimeout) {
+          broadcastPayload({ type: 'typing' });
+          state.typingTimeout = setTimeout(() => { state.typingTimeout = null; }, 1200);
+        }
+      });
+
+      el.messageInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      el.sendBtn.addEventListener('click', sendMessage);
+
+      // Paste screenshots / files from clipboard
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        const pastedFiles = [];
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].kind === 'file') {
+            const f = items[i].getAsFile();
+            if (f) pastedFiles.push(f);
+          }
+        }
+        if (pastedFiles.length) {
+          e.preventDefault();
+          sendFiles(pastedFiles);
+        }
+      });
+
+      // Drag & Drop anywhere on window
+      let dragCounter = 0;
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        el.dropOverlay.classList.remove('hidden');
+      });
+      window.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+      window.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter <= 0) {
+          dragCounter = 0;
+          el.dropOverlay.classList.add('hidden');
+        }
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        el.dropOverlay.classList.add('hidden');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          sendFiles(e.dataTransfer.files);
+        }
+      });
+
+      el.closeLightboxBtn.addEventListener('click', closeLightbox);
+      el.lightboxModal.addEventListener('click', (e) => {
+        if (e.target === el.lightboxModal) closeLightbox();
+      });
+
+      // Init on Load
+      function bootstrap() {
+        state.deviceName = storageGet('qdrop_name', detectDefaultDeviceName());
+        el.deviceNameInput.value = state.deviceName;
+        state.myCode = storageGet('qdrop_code', generateCode(6));
+
+        const savedDark = storageGet('qdrop_dark', '0') === '1';
+        applyTheme(savedDark);
+
+        // On mobile, start with sidebar open if no ?join param so user sees QR/code immediately
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('join') && window.innerWidth < 768) {
+          el.sidebar.classList.add('-translate-x-full');
+        }
+
+        lucide.createIcons();
+        initPeer(state.myCode);
+      }
+
+      bootstrap();
+    })();
+  </script>
+</body>
+</html>
